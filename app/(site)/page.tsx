@@ -7,6 +7,7 @@ import ReviewBand from "@/components/ReviewBand";
 import AnchorHero from "@/components/AnchorHero";
 import Wave from "@/components/Wave";
 import Ticker from "@/components/Ticker";
+import QuoteForm from "@/components/QuoteForm";
 import { marketNotes } from "@/lib/ticker";
 
 /**
@@ -440,7 +441,7 @@ export default async function Home() {
           declarations page). That ask is the better second line, so it sits
           under this one rather than replacing it. */}
       <section className="closeband" id="quote">
-        <div className="wrap close-in reveal">
+        <div className="wrap close-in with-card reveal">
           <div>
             {/* REWRITTEN 2026-09-29. This read "Four fields. Then a person calls
                 you." over a paragraph that opened on a verbless list, leaned on
@@ -458,23 +459,30 @@ export default async function Home() {
               page from your current policy, and we will tell you whether we can do better,
               including when we cannot.
             </p>
+            {/* The call button sits under the words now, because the form took
+                the column it used to share with a link to the form. Plain
+                ghost: navy text on gold passes, white on gold does not. */}
+            <p className="close-call">
+              {!isPlaceholder(facts.contact.phone) ? (
+                <a className="btn ghost" href={`tel:${facts.contact.phoneHref}`}>
+                  Call {facts.contact.phone}
+                </a>
+              ) : (
+                <span className="close-ph">
+                  Phone: <Fact value={facts.contact.phone} />
+                </span>
+              )}
+            </p>
           </div>
-          <div className="close-actions">
-            {/* The closeband is GOLD now: the navy-fill default button reads
-                on it, and the white ghost variant does not (white on gold is
-                2.63). Plain ghost carries navy text and passes. */}
-            <Link className="btn" href="/quote">
-              Get a quote
-            </Link>
-            {!isPlaceholder(facts.contact.phone) ? (
-              <a className="btn ghost" href={`tel:${facts.contact.phoneHref}`}>
-                Call {facts.contact.phone}
-              </a>
-            ) : (
-              <span className="close-ph">
-                Phone: <Fact value={facts.contact.phone} />
-              </span>
-            )}
+          {/* THE FORM ITSELF, since 23 December 2026. Her note of 16 September
+              asked for "Get a quote on the homepage", and what she got was a
+              button on the homepage that went to the quote page. The four
+              boxes are here now, on a cream card so every color pair in the
+              form is one that is already measured; nothing is set on the
+              gold. QuoteForm.tsx has the rest, including why the request is
+              sent before the optional questions are shown. */}
+          <div className="close-card">
+            <QuoteForm variant="band" />
           </div>
         </div>
       </section>

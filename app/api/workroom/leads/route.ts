@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { isWorkroomAuthed } from "@/lib/workroom/auth";
 import { getStore } from "@/lib/workroom/store";
-import { LEAD_STATUSES, type LeadStatus } from "@/lib/workroom/leads";
+import { LEAD_STATUSES, type Lead, type LeadStatus } from "@/lib/workroom/leads";
 
 /**
  * The leads queue. GET lists them, or with ?id= returns one. PUT moves a
@@ -22,9 +22,9 @@ export async function GET(req: Request) {
   if (id) {
     const lead = await store.getLead(id);
     if (!lead) return NextResponse.json({ error: "No such lead." }, { status: 404 });
-    return NextResponse.json({ lead, backend: store.backend });
+    return NextResponse.json({ lead: withoutKey(lead), backend: store.backend });
   }
-  return NextResponse.json({ leads: await store.listLeads(), backend: store.backend });
+  return NextResponse.json({ leads: (await store.listLeads()).map(withoutKey), backend: store.backend });
 }
 
 export async function PUT(req: Request) {
@@ -42,5 +42,11 @@ export async function PUT(req: Request) {
 
   const lead = await getStore().updateLead(p.id, patch);
   if (!lead) return NextResponse.json({ error: "No such lead." }, { status: 404 });
-  return NextResponse.json({ ok: true, lead });
+  return NextResponse.json({ ok: true, lead: withoutKey(lead) });
+}
+
+/** The visitor's details key (lib/workroom/leads.ts) is nobody else's business. */
+function withoutKey(lead: Lead): Omit<Lead, "editKey"> {
+  const { editKey: _editKey, ...rest } = lead;
+  return rest;
 }

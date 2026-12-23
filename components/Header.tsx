@@ -100,6 +100,23 @@ export default function Header({ phone, phoneHref }: { phone: string; phoneHref:
           </ul>
         </nav>
 
+        {/* Phones only (globals.css). The desktop header prints the number in
+            words; a phone gets one tap to call, in the same row as the menu,
+            where the second header row used to be. */}
+        {phoneReady ? (
+          <a className="head-call" href={`tel:${phoneHref}`} aria-label={`Call ${phone}`}>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+              <path
+                d="M6.6 3.5h2.6l1.4 4-1.9 1.4a11.5 11.5 0 0 0 6.4 6.4l1.4-1.9 4 1.4v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </a>
+        ) : null}
+
         <div className="head-cta">
           {phoneReady ? (
             <a className="head-phone" href={`tel:${phoneHref}`}>

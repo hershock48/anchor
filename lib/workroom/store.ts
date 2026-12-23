@@ -37,16 +37,19 @@ import "server-only";
  * /privacy changes in the same commit.
  */
 
-import type { Lead, LeadStatus } from "./leads";
+import type { Lead, LeadDetails, LeadStatus } from "./leads";
 
-export type { Lead, LeadStatus };
+export type { Lead, LeadDetails, LeadStatus };
+
+/** What an update may touch: the owner's two fields, or the visitor's four. */
+export type LeadPatch = { status?: LeadStatus; workNotes?: string } & LeadDetails;
 
 export type Store = {
   backend: "postgres" | "memory";
   createLead(lead: Lead): Promise<void>;
   listLeads(limit?: number): Promise<Lead[]>;
   getLead(id: string): Promise<Lead | null>;
-  updateLead(id: string, patch: { status?: LeadStatus; workNotes?: string }): Promise<Lead | null>;
+  updateLead(id: string, patch: LeadPatch): Promise<Lead | null>;
   /** One named jsonb value. Null when nothing has been saved under the key. */
   getValue<T>(key: string): Promise<T | null>;
   setValue(key: string, value: unknown): Promise<void>;

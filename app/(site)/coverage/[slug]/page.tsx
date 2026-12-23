@@ -45,7 +45,11 @@ export default async function CoveragePage({ params }: { params: Promise<{ slug:
         </div>
       </section>
 
-      <section style={{ paddingTop: 0 }}>
+      {/* This section had paddingTop: 0, which was right while the page head
+          above it was plain paper and wrong from the day the head became a
+          band of the line's color: the first heading sat flush against the
+          band's bottom rule. globals.css, .after-head. */}
+      <section className="after-head">
         <div className="wrap prose-2">
           <div>
             <h2>What we go through with you</h2>

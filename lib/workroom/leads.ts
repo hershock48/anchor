@@ -39,4 +39,16 @@ export type Lead = {
   consent: string;
   /** The AGENCY's working notes, typed in the workroom. Never the customer's. */
   workNotes: string;
+  /**
+   * A random key handed to the visitor's browser with the confirmation, so
+   * the optional second part of the quote form can add an address, a current
+   * carrier, a renewal date and a note to the request it just sent
+   * (app/api/quote/details). It opens nothing else: not the lead's other
+   * fields, not the workroom, and only for two hours. Never shown and never
+   * sent back out by the workroom's own API.
+   */
+  editKey?: string;
 };
+
+/** The four things the visitor may add after sending, and nothing more. */
+export type LeadDetails = Partial<Pick<Lead, "address" | "currentCarrier" | "renewal" | "notes">>;

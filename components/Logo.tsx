@@ -93,8 +93,13 @@ export function Wordmark({
   compact?: boolean;
 }) {
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: compact ? 8 : 10, lineHeight: 1 }}>
+    <span className="wm" style={{ display: "inline-flex", alignItems: "center", gap: compact ? 8 : 10, lineHeight: 1 }}>
+      {/* The class names are hooks for the phone header alone (globals.css),
+          which needs the lockup smaller to share a row with two buttons. The
+          sizes stay inline everywhere else so the header and footer cannot
+          drift apart. */}
       <span
+        className="wm-name"
         style={{
           fontFamily: "var(--font-display), -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif",
           fontWeight: 900,
@@ -107,6 +112,7 @@ export function Wordmark({
         anchor
       </span>
       <span
+        className="wm-trade"
         style={{
           fontFamily: "var(--font-mono), ui-monospace, monospace",
           fontWeight: 600,

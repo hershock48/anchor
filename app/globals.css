@@ -258,15 +258,18 @@ svg {
   max-width: 100%;
 }
 
+/* ONE GUTTER, 24px, AT EVERY WIDTH. Below 560px it used to drop to 18, and
+   the quote tab on the right edge is wider than that, so on a phone the tab
+   sat on the last letters of any line that ran the full measure. On a colored
+   page head, where the type is larger and most lines do, it covered the ends
+   of two lines at once (seen on Business, 23 December 2026). The tab is 24px
+   wide on a phone now and the gutter is 24px, so the tab lives in the margin
+   and covers no text at any width. The cost is a text column 12px narrower
+   on a phone. */
 .wrap {
   max-width: var(--wrap);
   margin: 0 auto;
   padding: 0 24px;
-}
-@media (max-width: 560px) {
-  .wrap {
-    padding: 0 18px;
-  }
 }
 
 .skip {
@@ -657,8 +660,52 @@ section {
 .mnav li { border-bottom: 1px solid var(--line); }
 .mnav li:last-child { border-bottom: 0; }
 .mnav a { display: block; padding: 14px 0; color: var(--navy); text-decoration: none; font-weight: 600; }
+.head-call { display: none; }
+/* ── THE PHONE HEADER IS ONE ROW ──
+   It was two: the logo on its own line, and under it a full-width bar that
+   said Menu. Together they were 130px of an 844px screen, sticky, on every
+   page, which is fifteen percent of the phone given to chrome. It is one row
+   of about 60px now: the logo, a call button, and the menu button.
+
+   NOTHING ABOUT THE MENU ITSELF CHANGED, and that is the point. It is still
+   the same <details> in the same place in the markup, collapsed in the
+   server's HTML and openable with no script, so the layout-shift measurement
+   recorded in Header.tsx still holds. Only its <summary> moved, by CSS: it is
+   lifted out of the flow and pinned to the right end of the first row. With
+   the summary out of the flow a closed <details> has no height at all, and an
+   open one is just its list, which drops down under the row.
+
+   The logo is smaller here and nowhere else. Its sizes are inline styles so
+   the header and footer cannot drift, which is why these three rules carry
+   !important; they are the only place the lockup is overridden.
+
+   Below 360px there is not room for the word "insurance" beside two 44px
+   buttons, so the mark and the name stand alone. The first words under the
+   header say what the business is. */
 @media (max-width: 950px) {
   .head-nav, .head-cta { display: none; }
+  .head-in { min-height: 60px; padding-top: 8px; padding-bottom: 8px; gap: 8px; }
+  .head-brand img { width: 30px !important; height: auto !important; }
+  .head-brand .wm-name { font-size: 24px !important; }
+  .head-brand .wm-trade { font-size: 9.5px !important; padding-top: 7px !important; }
+  .head-call {
+    display: grid; place-items: center; width: 44px; height: 44px; flex: none;
+    margin-left: auto; margin-right: 52px; /* the menu button sits in this space */
+    color: var(--navy); border: 2px solid var(--navy-3); border-radius: 50%;
+  }
+  .head-call:hover { color: var(--navy); border-color: var(--navy); }
+  .mnav { border-top: 0; background: transparent; }
+  .mnav[open] { border-top: 1px solid var(--line); background: var(--paper-2); }
+  .mnav-toggle {
+    position: absolute; top: 0; right: 14px; height: 60px; padding: 0 10px;
+    justify-content: center;
+  }
+  /* The word is still the button's name for a screen reader (aria-label on
+     the summary); on a phone the three bars say it. */
+  .mnav-word { display: none; }
+}
+@media (max-width: 359px) {
+  .head-brand .wm-trade { display: none; }
 }
 @media (min-width: 951px) { .mnav { display: none; } }
 
@@ -705,6 +752,10 @@ section {
   border-bottom: 3px solid var(--navy);
   padding-bottom: 40px;
 }
+/* The section after a colored head. Without this its first heading touched
+   the head's bottom rule. */
+.after-head { padding-top: 46px; }
+@media (max-width: 640px) { .after-head { padding-top: 34px; } }
 .pagehead[class*="acc-"] .kicker,
 .pagehead[class*="acc-"] .lede,
 .pagehead[class*="acc-"] h1 { color: var(--navy); }
@@ -739,6 +790,13 @@ section {
   letter-spacing: .12em; text-transform: uppercase;
   padding: 20px 12px;
   border-radius: 10px 0 0 10px;
+  /* A navy edge on the three sides that show. The tab is gold, and so is the
+     page head on Business and the closing band on the homepage: gold on gold
+     with only a soft shadow between them, it disappeared exactly where the
+     site most wants it seen. Every other filled shape here already carries
+     a navy border for the same reason. */
+  border: 2px solid var(--navy);
+  border-right: 0;
   box-shadow: -3px 0 16px -6px rgba(11, 33, 64, .45);
   transition: padding .16s ease;
 }
@@ -753,16 +811,20 @@ section {
    26 wide by about 115 tall, which clears the 24px minimum target size on its
    short side, and min-width holds it there. It does not grow on hover: on a phone there is no hover,
    and a tab that widens under a thumb covers more of the line it is next to. */
+/* 24px wide, not 26, since 23 December 2026: the width of the page gutter,
+   so it covers no text (see .wrap). 24 is also the minimum target size, which
+   is why this cannot go narrower and the gutter had to come up to meet it. */
 @media (max-width: 700px) {
   .qtab {
-    padding: 14px 6px;
-    min-width: 26px;
+    padding: 14px 4px 14px 5px;
+    min-width: 24px;
+    width: 24px;
     line-height: 1;
     font-size: var(--t-xs);
     letter-spacing: .14em;
     border-radius: 9px 0 0 9px;
   }
-  .qtab:hover { padding: 14px 6px; }
+  .qtab:hover { padding: 14px 4px 14px 5px; }
 }
 /* transition only. This rule carried "transform: none" for one commit (29
    September 2026), which for anyone with reduced motion switched on removed
@@ -878,6 +940,19 @@ section {
 .close-in { display: grid; grid-template-columns: 1.4fr 0.6fr; gap: 34px; align-items: center; }
 @media (max-width: 800px) { .close-in { grid-template-columns: 1fr; gap: 22px; } }
 .close-actions { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+/* The homepage's band carries the quote form in its second column, which
+   needs half the row and a top edge. A modifier, because the PIP tool's
+   closing band shares .close-in and keeps its words-and-two-buttons shape. */
+.close-in.with-card { grid-template-columns: 1fr 1fr; gap: 44px; align-items: start; }
+@media (max-width: 900px) { .close-in.with-card { grid-template-columns: 1fr; gap: 26px; } }
+.close-call { margin-top: 22px; }
+/* The form's card. Cream, with the navy border every filled shape on this
+   site carries, so the form inside it is on the ground it was built for and
+   no text is set on the gold. */
+.close-card { background: var(--paper-2); border: 2px solid var(--navy); border-radius: 18px; padding: 26px 24px 24px; }
+.close-card .qf legend { font-size: var(--t-lg); margin-bottom: 16px; }
+.close-card .qf-done { border: 0; padding: 0; background: transparent; }
+@media (max-width: 560px) { .close-card { padding: 22px 18px 20px; } }
 .close-ph { font-size: var(--t-base); }
 /* .btn.onnavy sets a white fill. The ghost variant has to override that
    explicitly or it renders as a white button with white text. */
@@ -954,7 +1029,13 @@ section {
 .give-grid p { max-width: 62ch; }
 /* Two cards since the licensing note came off. auto-fit so removing or
    adding one does not need a column count changed by hand. */
-.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 26px; }
+/* min(280px, 100%), not a bare 280px. A fixed minimum is a promise that the
+   column is never narrower than that, and on a 320px phone with 24px gutters
+   the column is 272. The grid kept its promise by running 27px past the
+   right edge, where the page's overflow guard hid it from the width check and
+   the quote tab sat on top of it. Found by the tab test, 23 December 2026,
+   the same hour the gutter went from 18px to 24. */
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px; margin-top: 26px; }
 @media (max-width: 860px) { .rules { grid-template-columns: 1fr; } }
 .rules h3 { font-size: var(--t-md); }
 .rules p { margin-top: 8px; font-size: var(--t-base); color: var(--slate); line-height: 1.6; }
@@ -973,7 +1054,16 @@ section {
 
 /* ═══ contact ═══ */
 .contact-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
-@media (max-width: 700px) { .contact-grid { grid-template-columns: 1fr; } }
+/* minmax(0, 1fr), not 1fr. A bare 1fr column is never narrower than its
+   widest unbreakable word, and this grid holds one: her email address, set in
+   display type. On a 320px phone that word plus the card's padding is wider
+   than the column, so the whole grid ran 27px past the right edge, under the
+   quote tab. The email is also sized to the screen on a phone, so it fits on
+   one line at 320 and is allowed to break as a last resort, never to push. */
+@media (max-width: 700px) {
+  .contact-grid { grid-template-columns: minmax(0, 1fr); }
+  .contact-big { font-size: clamp(17px, 5.6vw, 21px); overflow-wrap: anywhere; }
+}
 .contact-grid h2 { font-size: var(--t-md); font-family: var(--font-mono), ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--slate); font-weight: 600; }
 .contact-big { font-size: var(--t-h3); font-weight: 700; margin-top: 10px; font-family: var(--font-display), sans-serif; }
 .contact-grid p { margin-top: 10px; font-size: var(--t-base); color: var(--slate); }
@@ -995,7 +1085,6 @@ section {
 @media (max-width: 860px) { .qf-grid { grid-template-columns: 1fr; gap: 28px; } }
 .qf fieldset { border: 0; }
 .qf legend { font-family: var(--font-display), sans-serif; font-size: var(--t-h3); font-weight: 600; letter-spacing: -0.02em; margin-bottom: 20px; }
-.qf-step { display: block; font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-xs); letter-spacing: .14em; text-transform: uppercase; color: var(--gold-ink); margin-bottom: 8px; font-weight: 600; }
 .qf-row { margin-bottom: 18px; }
 .qf-row label { display: block; font-weight: 600; font-size: var(--t-base); margin-bottom: 6px; }
 .qf-opt { font-weight: 400; color: var(--slate); font-size: var(--t-cap); }
@@ -1067,8 +1156,19 @@ section {
    the step buttons are gone, and the single submit posts the whole form. */
 .qf-jsonly { display: none; }
 .qf.stepped .qf-jsonly { display: inline-flex; }
-.qf.stepped.step-1 [data-step="2"] { display: none; }
-.qf.stepped.step-2 [data-step="1"] { display: none; }
+/* Two phases, set by QuoteForm.tsx. "ask" shows the first part; "more" comes
+   after the request has been sent, and shows the confirmation above the
+   optional questions. */
+.qf.stepped.phase-ask [data-step="2"] { display: none; }
+.qf.stepped.phase-more [data-step="1"] { display: none; }
+/* The confirmation that sits above the optional questions. It is the news,
+   so it is the loudest thing in the form: lime, the color of the one band
+   on this site that is good news. Navy on lime is 11.14. */
+.qf-in { background: var(--lime); border: 2px solid var(--navy); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 26px; }
+.qf-in h2 { font-size: var(--t-h3); }
+.qf-in p { margin-top: 8px; font-size: var(--t-base); line-height: 1.55; color: var(--navy); }
+.qf-in h2, .qf-done h2 { scroll-margin-top: 96px; }
+.qf-in h2:focus { outline: none; }
 .qf:not(.stepped) fieldset + fieldset { margin-top: 34px; border-top: 1px solid var(--line); padding-top: 28px; }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -1520,7 +1620,7 @@ main a:not(.btn):not(.cov-card):not(.cov-feature):active { opacity: .65; }
 
 @media print {
   .site-head, .site-foot, .tick, .wave, .hero-mark, .gw-plate,
-  .hero-cta, .close-actions, .btn, .skip, .qtab { display: none !important; }
+  .hero-cta, .close-actions, .close-card, .close-call, .btn, .skip, .qtab { display: none !important; }
   body { background: #fff; color: #000; font-size: 11pt; }
   .hero, .band-navy, .band-navy.band-lime, .band-sand, .closeband, .goalband { background: #fff !important; color: #000 !important; }
   .pagehead[class*="acc-"], .cov-card[class*="acc-"], .givecard { background: #fff !important; border-color: #000 !important; }

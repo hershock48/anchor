@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getStore, newId, type Lead } from "@/lib/workroom/store";
 import { clientKey, limiter } from "@/lib/ratelimit";
@@ -167,9 +168,17 @@ export async function POST(req: Request) {
     notes: payload.notes,
     consent: payload.consent,
     workNotes: "",
+    editKey: randomBytes(16).toString("hex"),
   };
+  // THE TICKET. The form sends the request at the end of its first part and
+  // then offers a few optional questions; the answers are added to this same
+  // lead by app/api/quote/details, which wants the lead's id and this key.
+  // Handed back only when the lead was really stored: with no row there is
+  // nothing to add to, and the form then skips the second part.
+  let ticket: { id: string; key: string } | undefined;
   try {
     await getStore().createLead(lead);
+    ticket = { id: lead.id, key: lead.editKey! };
   } catch (err) {
     console.error("[quote] the lead could not be stored; it is in the log above", err);
   }
@@ -187,14 +196,20 @@ export async function POST(req: Request) {
     console.warn("[quote] QUOTE_TO is set but deliver() is not implemented yet.");
   }
 
-  return respond(req, true);
+  return respond(req, true, undefined, 200, ticket);
 }
 
 /** Redirect for the no-JS form post, JSON for the fetch path. */
-function respond(req: Request, ok: boolean, error?: string, status = 400) {
+function respond(
+  req: Request,
+  ok: boolean,
+  error?: string,
+  status = 400,
+  ticket?: { id: string; key: string }
+) {
   const wantsJson = (req.headers.get("accept") || "").includes("application/json");
   if (wantsJson) {
-    return NextResponse.json(ok ? { ok: true } : { ok: false, error }, {
+    return NextResponse.json(ok ? { ok: true, ...ticket } : { ok: false, error }, {
       status: ok ? 200 : status,
     });
   }

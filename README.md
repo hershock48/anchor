@@ -180,18 +180,23 @@ all, which is the lesser fault but still one. Verify with
 `curl -s <url> | grep canonical` on any inner page.
 
 **The quote form must keep working with JavaScript off, and that is not
-automatic.** The first version shipped `hidden` on step two and `disabled` on the
-submit, both rendered server-side, so a visitor without JS saw one step and could
-never submit. Stepping now lives in a `.stepped` class the client adds after
-mount, and `disabled` is gated on `ready`. **If you reintroduce `hidden={...}` on
-a fieldset you break the no-JS path and nothing will tell you.** Test it:
+automatic.** The first version shipped `hidden` on its second part and
+`disabled` on the submit, both rendered server-side, so a visitor without JS
+saw one part and could never submit. Which part shows now lives in a
+`.stepped` class the client adds after mount, and nothing is hidden or
+disabled in the server's HTML. **If you reintroduce `hidden={...}` on a
+fieldset you break the no-JS path and nothing will tell you.** Test it:
 
 ```js
 const ctx = await browser.newContext({ javaScriptEnabled: false });
 ```
 
-**A hidden submit button is still the form's default button.** Enter from step one
-submits unless the button is actually `disabled`. `hidden` alone does not stop it.
+**A hidden submit button is still the form's default button**, and the form
+uses that on purpose now. The first submit button in the markup is the first
+part's, so Enter in any box submits the form, and `onSubmit` decides what that
+means from the phase: send the request, or add the optional details. An
+earlier version disabled the only submit while the first part showed, which
+stopped Enter sending early and also left the Go key on a phone keyboard dead.
 
 **`Reveal` re-arms on navigation.** `usePathname()` is in the dependency array on
 purpose. Queried once on mount, it hides the next page's elements forever and
@@ -932,6 +937,66 @@ proposal's "test it" line no longer offers a bill to pay.
       trap in this studio's tooling, so it is its own piece of work.
 - [ ] **The intake sheet still asks what she has already answered**, and one
       question about collecting premiums, which went with the payment code.
+
+## The form sends first, and four other things, 23 December 2026
+
+Kevin asked how the site could be easier to use and then said to do the top
+of the list. Five changes, none of which needed anything from the client.
+
+**The quote request is sent at the end of the first part.** The form had two
+steps and one send, at the end of the second. Step one asked for everything
+needed to call somebody back, then a button marked Continue led to four
+optional questions with the real button under them. Anyone who gave a name
+and number, pressed Continue and put the phone down was gone, and the agency
+never knew. The first button sends now. The lead is in the workroom before the
+optional questions are on screen, the visitor is told so in a lime box, and
+answering the questions adds to that same lead. Skipping them costs nothing.
+
+*How the adding works.* Sending hands the browser a ticket: the lead's id
+and a random 32 character key stored on the lead (`editKey`). The second
+part posts both to `app/api/quote/details`, which will set up to four fields
+(address, current carrier, renewal, note) and nothing else, for two hours,
+and gives a wrong key, a wrong id and a late request the same answer. The
+workroom's own API never sends the key back out. With scripts off there is
+no second request: both parts show and one button posts everything, as before.
+
+**The four boxes are on the homepage.** Her note of 16 September asked for
+"Get a quote on the homepage" and got a button to the quote page. The closing
+band carries the form now, on a cream card so that nothing is set on the gold
+and every color pair is one already measured. Same component as `/quote`
+(`variant="band"`); the optional questions appear there only after sending.
+
+**The phone header is one row.** It was two, 130px of an 844px screen, sticky
+on every page. It is 61px: the logo, a call button, the menu button. The menu
+is the same `<details>` in the same place in the markup; only its summary
+moved, by CSS, so the no-script behavior and the layout-shift measurement in
+`Header.tsx` are unchanged. Below 360px the word "insurance" drops out of the
+header lockup, because it does not fit beside two 44px buttons.
+
+**The quote tab lives in the margin.** On a phone it sat on the last letters
+of full-width lines, and on a colored page head it covered the ends of two
+lines. The page gutter is 24px at every width now (it dropped to 18 below
+560) and the phone tab is 24px, so it covers no text. It also has a navy edge,
+because gold on the gold Business page head it had all but vanished.
+
+*What that surfaced.* A wider gutter makes a narrower column, and two grids
+had a minimum they could no longer meet at 320px: `.rules`
+(`minmax(280px, 1fr)`) and the contact cards, whose bare `1fr` column is
+never narrower than her email address in display type. Both ran 27px past
+the right edge. **The house width check cannot see this**, because the page
+hides sideways overflow, so the check that found it measures every element
+inside `.wrap` against the gutter instead. Worth porting to the kit.
+
+**Room under a colored page head.** The section after it had
+`paddingTop: 0`, right while the head was plain paper and wrong since it
+became a band of the line's color: the first heading touched the band's rule.
+
+Checked: 107 break-it checks, including a visitor who leaves after the first
+part, a double tap on each button, both variants with scripts off, the details
+door given another lead's key, and the tab and gutter scans at 320, 360 and
+390; 0 axe violations and no overflow on 23 routes at four widths; keyboard
+order, reduced motion and the hero's contrast read from pixels again, since
+the wider gutter moved the pane.
 
 ## The pitch, in this repo
 
