@@ -163,6 +163,12 @@ export const FACT_MAX_LENGTH = 200;
 export function factError(field: FactField, value: string): string | null {
   if (value === "") return null;
   if (value.length > FACT_MAX_LENGTH) return "That looks too long. Please shorten it.";
+  // No fact on this list has a use for an angle bracket, and one of them once
+  // carried a script tag onto the public site (components/
+  // LocalBusinessSchema.tsx has the account). The output is escaped there,
+  // which is the real fix; this is the second lock, and it also keeps a
+  // pasted scrap of markup from being printed on her contact page as text.
+  if (/[<>]/.test(value)) return "Please leave out the < and > characters.";
   if (field.kind === "phone") {
     const digits = value.replace(/\D/g, "");
     if (digits.length < 10 || digits.length > 11) {

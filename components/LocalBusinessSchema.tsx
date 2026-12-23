@@ -1,6 +1,7 @@
 import { site, isPlaceholder } from "@/lib/site";
 import { getFacts } from "@/lib/content";
 import { siteOrigin } from "@/lib/url";
+import { openingHours } from "@/lib/hours";
 
 /**
  * InsuranceAgency structured data.
@@ -28,9 +29,9 @@ export default async function LocalBusinessSchema() {
   const origin = siteOrigin();
   const facts = await getFacts();
 
-  const hours = facts.hours
-    .filter((h) => !isPlaceholder(h.open) && h.open.toLowerCase() !== "closed")
-    .map((h) => ({ "@type": "OpeningHoursSpecification", description: `${h.days}: ${h.open}` }));
+  // Machine-readable or absent. lib/hours.ts says why "By appointment" and
+  // "Closed" produce no row at all rather than a description nobody parses.
+  const hours = openingHours(facts.hours.filter((h) => !isPlaceholder(h.open)));
 
   const address: Record<string, string> = { "@type": "PostalAddress" };
   if (!isPlaceholder(facts.contact.street)) address.streetAddress = facts.contact.street;
@@ -77,8 +78,38 @@ export default async function LocalBusinessSchema() {
   return (
     <script
       type="application/ld+json"
-      // Server-rendered from a literal object we built, never from user input.
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+      dangerouslySetInnerHTML={{ __html: safeJsonForScript(data) }}
     />
   );
+}
+
+/**
+ * JSON that cannot end the script tag it is printed inside.
+ *
+ * THIS COMPONENT USED TO SAY its data was "a literal object we built, never
+ * from user input", and that stopped being true on 1 September 2026, when
+ * the workroom's facts screen began feeding the street, the city, the email
+ * and the hours into it. JSON.stringify escapes quotes and leaves `<` alone,
+ * so a street address of `</script><script>...` closed this tag and ran
+ * whatever followed, on every page of the public site, for every visitor.
+ * Found on 23 December 2026 by typing exactly that into the facts screen.
+ *
+ * It needed the workroom passcode, so it was not open to the internet. But
+ * the passcode can be four characters, and "anyone who learns it can change
+ * her phone number" is a much smaller sentence than "anyone who learns it can
+ * run code in her customers' browsers".
+ *
+ * Escaping at the point of output is the fix that cannot be forgotten: it
+ * holds for facts stored before the input check existed and for any field
+ * added later. `<`, `>` and `&` become their \u forms, which JSON parsers
+ * read back as the same characters, so the data is unchanged. U+2028 and
+ * U+2029 are legal in JSON and line terminators to older script parsers.
+ */
+function safeJsonForScript(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
 }

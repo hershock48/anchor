@@ -32,11 +32,15 @@ export default async function About() {
                 the owner, in her own words. Anything invented here would be
                 the single most damaging thing on the site, because the whole
                 brand rests on being believable. */}
+            {/* Written TO her. This box read "Her story goes here ... in her
+                own words" until 23 December 2026, which is a note the studio
+                left for itself on a page she is the one reading. The house
+                rule since 2 December: a before-launch box speaks to the
+                client as "you". */}
             <p className="ph-block">
-              <span className="ph">Her story goes here</span>, written from a recorded
-              conversation in her own words. Why she started an agency. Why the
-              giving is built into it instead of bolted on. What she did before this. Who she
-              is in this town.
+              <span className="ph">Your story goes here</span>, written from a recorded
+              conversation in your own words. Why you started the agency, why the giving is
+              built into it, what you did before this, and who you are in this town.
             </p>
 
             <h2>What independent means</h2>

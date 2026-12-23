@@ -164,6 +164,13 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* Android Chrome lays its own pale blue box over anything tapped, on top
+     of the button, whatever its shape. Off here, once, because the property
+     inherits: a list of button classes always misses one. The keyboard focus
+     ring is a different thing and stays (:focus-visible, below). Everything
+     tappable gets a press state of its own instead, at the end of this file.
+     The house rule since 12 December 2026; this site predates it. */
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -1035,6 +1042,16 @@ section {
 .qf-done p { margin-top: 14px; color: var(--slate); max-width: 60ch; }
 .qf-honest { font-size: var(--t-cap); }
 .qf-error { margin-top: 16px; color: #8c2b21; font-weight: 600; }
+/* The no-script failure line. Hidden until the address names it, shown by
+   CSS alone so it works for exactly the visitor who has no scripts.
+   #8c2b21 on its own #f7e2df ground is 6.81, the same pair as the caution
+   flag on the PIP tool. */
+.qf-failed { display: none; margin-bottom: 22px; padding: 14px 16px; border-left: 4px solid #8c2b21; background: #f7e2df; color: #8c2b21; font-weight: 600; border-radius: 0 8px 8px 0; scroll-margin-top: 170px; }
+.qf-failed:target { display: block; }
+/* The step headings and the confirmation take focus by script when a step
+   changes, so a keyboard or screen reader lands on what just appeared. They
+   are not controls, so they get no ring. */
+.qf legend:focus, .qf-done h2:focus { outline: none; }
 .qf-noscript { margin-bottom: 14px; font-size: var(--t-base); }
 
 
@@ -1487,6 +1504,20 @@ h1 em svg path, h2 em svg path { stroke-dasharray: 320; stroke-dashoffset: 320; 
 
 /* ── print ──
    Somebody will print a guide, the PIP table or their quote confirmation. */
+/* ── the press ──
+   What a thumb gets back, now that the browser's tap box is off (see `html`
+   at the top). A press is a small, immediate push inward. It is not a hover
+   and must not move things the way hover does, because on a phone :hover
+   sticks after the finger lifts. */
+.btn:active { transform: translateY(1px) scale(.98); }
+.cov-card:active, .cov-feature:active { transform: scale(.99); }
+.qtab:active { filter: brightness(.93); }
+.site-head a:not(.btn):active, .site-head summary:active, .site-foot a:active,
+main a:not(.btn):not(.cov-card):not(.cov-feature):active { opacity: .65; }
+@media (prefers-reduced-motion: reduce) {
+  .btn:active, .cov-card:active, .cov-feature:active { transform: none; opacity: .85; }
+}
+
 @media print {
   .site-head, .site-foot, .tick, .wave, .hero-mark, .gw-plate,
   .hero-cta, .close-actions, .btn, .skip, .qtab { display: none !important; }

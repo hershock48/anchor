@@ -87,7 +87,7 @@ export default function IntakeForm() {
     for (const [k, v] of new FormData(form)) {
       // The honeypot stays out of the draft; everything else is saved even
       // when empty, so clearing a field sticks across a reload.
-      if (k !== "company" && typeof v === "string") data[k] = v;
+      if (k !== "hp_extra" && typeof v === "string") data[k] = v;
     }
     try {
       localStorage.setItem(INTAKE_DRAFT_KEY, JSON.stringify(data));
@@ -183,10 +183,16 @@ export default function IntakeForm() {
 
   return (
     <form ref={formRef} className="qf" method="post" action="/api/intake" onInput={onInput} onSubmit={onSubmit}>
-      {/* Honeypot, same mechanism as the quote form. Off-screen and labelled. */}
+      {/* The bot trap, same mechanism as the quote form. Its NAME was
+          "company" until 23 December 2026. A browser's autofill reads names
+          as well as labels, ignores autocomplete="off" for address details,
+          and this sheet is filled in by a business owner, who is the one
+          person certain to have a company saved. A filled trap is answered
+          with "sent" and thrown away, so her answers could have vanished
+          with a thank-you. The name means nothing to autofill now. */}
       <div className="qf-hp" aria-hidden="true">
-        <label htmlFor="in-company">Leave this field empty</label>
-        <input id="in-company" name="company" type="text" tabIndex={-1} autoComplete="off" />
+        <label htmlFor="in-hp">Leave this field empty</label>
+        <input id="in-hp" name="hp_extra" type="text" tabIndex={-1} autoComplete="off" />
       </div>
 
       <fieldset>

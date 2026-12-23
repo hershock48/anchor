@@ -1,6 +1,7 @@
 /**
- * A per-instance failure counter, shared by every door on the site that a
- * script could lean on: the workroom login and the find-your-bill lookup.
+ * A per-instance counter, shared by every door on the site that a script
+ * could lean on: the workroom login, the quote form and the intake sheet.
+ * (It also guarded the find-your-bill lookup until payments were archived.)
  *
  * Lifted out of the login route, whose header records the measurement that
  * earned it: 30 unthrottled attempts landed in 43ms, so an ungated door is a
@@ -37,6 +38,21 @@ export function limiter(name: string, opts: { windowMs: number; max: number }) {
     },
     fail(key: string): void {
       prune(key).failures.push(Date.now());
+      // Housekeeping, so a spray from many addresses cannot grow this map for
+      // as long as the instance lives: past a few thousand keys, drop the ones
+      // whose window has emptied.
+      if (buckets.size > 4000) {
+        for (const [k] of buckets) if (prune(k).failures.length === 0) buckets.delete(k);
+      }
+    },
+    /**
+     * The same counter, for doors where every knock counts and not only the
+     * wrong ones: the quote form and the intake sheet, where there is no
+     * right or wrong answer to tell a person from a script. Named apart from
+     * fail() so a call site reads as what it means.
+     */
+    hit(key: string): void {
+      this.fail(key);
     },
     clear(key: string): void {
       buckets.delete(key);

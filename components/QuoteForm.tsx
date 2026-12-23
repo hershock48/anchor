@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { lines } from "@/lib/site";
 
 /**
@@ -20,6 +20,35 @@ import { lines } from "@/lib/site";
  * button, so Enter from step one would submit the whole thing. The step-two
  * submit is `disabled` while step one is showing, which is what actually
  * prevents it. `hidden` alone does not.
+ *
+ * SIX THINGS A SECOND PASS FOUND, 23 December 2026, each by doing it:
+ *
+ *  1. Enter did nothing on step one. The disabled submit above stops Enter
+ *     from sending the form, which is right, and it also left the key dead:
+ *     the Go button on a phone keyboard, pressed in the ZIP box with
+ *     everything filled in, was a tap that nothing answered. Enter in a
+ *     step-one box now does what Continue does.
+ *  2. Continue threw focus away. The button a keyboard or screen reader user
+ *     had just pressed was hidden by its own click, so focus fell back to the
+ *     top of the document and step two arrived unannounced. Focus now goes
+ *     to the heading of the step that just appeared, and the same on Back.
+ *  3. So did sending. The form is replaced by the confirmation, and focus
+ *     went with the form. It lands on "Got it." now.
+ *  4. A failed send with scripts off landed on /quote?error=1, which showed a
+ *     clean empty form and not one word. It lands on /quote#send-failed now,
+ *     and the line with that id is shown by CSS alone (`:target`), because
+ *     the visitor who needs it is the one whose scripts are not running. A
+ *     message that waited for a script would have been the same silence.
+ *  5. The error line ended every message with "Nothing was lost", including
+ *     the ones where the server had just told the visitor what was wrong
+ *     with their ZIP. Each message is a whole sentence of its own now.
+ *  6. THE BOT TRAP WAS NAMED "company" AND LABELLED "Company". Chrome's
+ *     autofill ignores autocomplete="off" for address details, and a hidden
+ *     box with that name is exactly where it puts a saved employer. A real
+ *     person letting their browser fill in their name and phone could have
+ *     had the trap filled for them, and the handler answers a filled trap
+ *     with "Got it" and throws the request away. Nobody would ever have
+ *     known. The trap has a name and a label that mean nothing to autofill.
  */
 export default function QuoteForm() {
   const [step, setStep] = useState(1);
@@ -43,14 +72,52 @@ export default function QuoteForm() {
   }, []);
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
+  const formRef = useRef<HTMLFormElement>(null);
+  const doneRef = useRef<HTMLHeadingElement>(null);
+  // True only after the visitor has moved between steps, so the first paint
+  // does not pull focus down the page to a heading nobody asked for.
+  const moved = useRef(false);
+
+  useEffect(() => {
+    if (!moved.current) return;
+    formRef.current?.querySelector<HTMLElement>(`fieldset[data-step="${step}"] legend`)?.focus();
+  }, [step]);
+
+  useEffect(() => {
+    if (state === "done") doneRef.current?.focus();
+  }, [state]);
+
+  function goTo(next: number) {
+    moved.current = true;
+    setStep(next);
+  }
 
   function continueToDetails() {
-    const firstStep = document.querySelector<HTMLFieldSetElement>('fieldset[data-step="1"]');
+    const firstStep = formRef.current?.querySelector<HTMLFieldSetElement>('fieldset[data-step="1"]');
     if (!firstStep) return;
+    // The server wants ten digits (app/api/quote/route.ts), so say it here,
+    // on the step the phone box is on, and not after Send on the next one.
+    const phone = firstStep.querySelector<HTMLInputElement>("#phone");
+    if (phone) {
+      phone.setCustomValidity(
+        phone.value.replace(/\D/g, "").length >= 10 || phone.value === ""
+          ? ""
+          : "Please include the area code, ten digits in all."
+      );
+    }
     for (const field of firstStep.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input, select")) {
       if (!field.reportValidity()) return;
     }
-    setStep(2);
+    goTo(2);
+  }
+
+  /** Enter in a step-one box is Continue. The comment at the top says why. */
+  function onStepOneKey(e: React.KeyboardEvent<HTMLFieldSetElement>) {
+    if (e.key !== "Enter" || !ready) return;
+    const t = e.target as HTMLElement;
+    if (t.tagName !== "INPUT" && t.tagName !== "SELECT") return;
+    e.preventDefault();
+    continueToDetails();
   }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -70,18 +137,25 @@ export default function QuoteForm() {
         setState("done");
       } else {
         setState("error");
-        setMessage(data.error || "Something did not go through.");
+        setMessage(
+          (data.error || "Something did not go through.") +
+            (res.status === 429 ? " Please call us instead and we will take it down." : "")
+        );
+        // Everything the server checks is on step one.
+        if (res.status === 400) goTo(1);
       }
     } catch {
       setState("error");
-      setMessage("We could not reach the server.");
+      setMessage(
+        "We could not reach the server. Nothing you typed was lost, so you can try again, or call us and we will take it down."
+      );
     }
   }
 
   if (state === "done") {
     return (
       <div className="qf-done" role="status">
-        <h2>Got it.</h2>
+        <h2 ref={doneRef} tabIndex={-1}>Got it.</h2>
         <p>
           Your request is in. We will call you back at the number you gave us, usually the same
           business day and always within one.
@@ -101,15 +175,25 @@ export default function QuoteForm() {
       action="/api/quote"
       method="post"
       onSubmit={onSubmit}
+      ref={formRef}
     >
-      {/* Honeypot. Off screen, labelled for screen readers, never autofilled. */}
+      {/* The bot trap. Off screen and out of the tab order. Its name and
+          label mean nothing to a browser's autofill, on purpose: see point 6
+          in the comment at the top of this file. */}
       <div className="qf-hp" aria-hidden="true">
-        <label htmlFor="company">Company</label>
-        <input id="company" name="company" type="text" tabIndex={-1} autoComplete="off" />
+        <label htmlFor="hp_extra">Leave this box empty</label>
+        <input id="hp_extra" name="hp_extra" type="text" tabIndex={-1} autoComplete="off" />
       </div>
 
-      <fieldset data-step="1">
-        <legend>
+      {/* Shown only when the address ends in #send-failed, which is where the
+          handler sends a no-script request it had to refuse. */}
+      <p id="send-failed" className="qf-failed">
+        That request did not go through, and what you typed did not come back with the page.
+        Please fill it in again, or call us and we will take it down.
+      </p>
+
+      <fieldset data-step="1" onKeyDown={onStepOneKey}>
+        <legend tabIndex={-1}>
           <span className="qf-step">Step 1 of 2</span>
           What do you need covered?
         </legend>
@@ -179,7 +263,7 @@ export default function QuoteForm() {
       </fieldset>
 
       <fieldset data-step="2">
-        <legend>
+        <legend tabIndex={-1}>
           <span className="qf-step">Step 2 of 2</span>
           Anything that makes the quote sharper
         </legend>
@@ -215,7 +299,7 @@ export default function QuoteForm() {
           <button type="submit" className="btn" disabled={(ready && step !== 2) || state === "sending"}>
             {state === "sending" ? "Sending" : "Send my request"}
           </button>
-          <button type="button" className="btn ghost qf-jsonly" onClick={() => setStep(1)}>
+          <button type="button" className="btn ghost qf-jsonly" onClick={() => goTo(1)}>
             Back
           </button>
         </div>
@@ -232,7 +316,7 @@ export default function QuoteForm() {
 
       {state === "error" ? (
         <p className="qf-error" role="alert">
-          {message} Nothing was lost. Call us instead and we will take it down.
+          {message}
         </p>
       ) : null}
     </form>

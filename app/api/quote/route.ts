@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getStore, newId, type Lead } from "@/lib/workroom/store";
+import { clientKey, limiter } from "@/lib/ratelimit";
 
 export const runtime = "nodejs";
 /** A page or handler whose behavior depends on the request cannot be cached. */
@@ -54,6 +55,26 @@ function clean(v: FormDataEntryValue | null): string {
   return typeof v === "string" ? v.trim().slice(0, 2000) : "";
 }
 
+const quotes = limiter("quote", { windowMs: 10 * 60 * 1000, max: 6 });
+
+/** The first thing wrong with a submission, said to a person, or null. */
+function quoteProblem(p: Record<string, string>): string | null {
+  if (!p.name) return "We need a name to ask for when we call.";
+  const digits = p.phone.replace(/\D/g, "");
+  // Ten digits, or eleven with the leading 1. An extension typed after the
+  // number is fine and stays in the stored value; the count is of the first
+  // run that looks like a phone number.
+  if (digits.length < 10) return "We need a phone number with an area code so we can call you back.";
+  if (!/^\d{5}$/.test(p.zip)) return "We need a five digit ZIP code.";
+  if (p.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email)) {
+    return "That email address does not look right. It is optional, so you can also leave it blank.";
+  }
+  if (p.consent !== "yes") {
+    return "Please tick the box that says we may call or text you about this request. We cannot call without it.";
+  }
+  return null;
+}
+
 export async function POST(req: Request) {
   let form: FormData;
   try {
@@ -62,19 +83,53 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: "bad_request" }, { status: 400 });
   }
 
-  // Honeypot. A real person never fills this; it is off-screen and labelled.
-  if (clean(form.get("company"))) {
-    // Silently accept so a bot learns nothing, but do not log or deliver.
+  // The bot trap: a box no person can see. It was named "company" until 23
+  // December 2026, which a browser's autofill can fill for a real person
+  // (QuoteForm.tsx, point 6), so it has a name autofill does not know. A
+  // filled trap is still answered with "ok", so a script learns nothing, but
+  // it leaves ONE line in the log now. It used to leave none, which meant a
+  // trap that was catching people would have looked exactly like one that
+  // was catching nothing.
+  if (clean(form.get("hp_extra"))) {
+    console.warn("[quote] the bot trap was filled; request dropped");
     return respond(req, true);
   }
 
   const payload: Record<string, string> = {};
   for (const f of FIELDS) payload[f] = clean(form.get(f));
 
-  const missing = ["name", "phone", "zip"].filter((f) => !payload[f]);
-  if (missing.length) {
-    return respond(req, false, `Missing: ${missing.join(", ")}`);
+  /*
+    THE SERVER CHECKS WHAT THE FORM CHECKS. Until 23 December 2026 it checked
+    only that three boxes were not empty, and left the rest to the browser:
+    the five-digit ZIP, the phone number, and the consent box. A browser is
+    asked nicely; anything else that can send a form is not asked at all. A
+    request with no consent ticked was stored as a lead with a call button
+    next to it, which is the one that matters: the agency calls and texts on
+    the strength of that box, so a lead must not exist without it.
+
+    The messages are written for the person reading them under the form, not
+    for a log.
+  */
+  const problem = quoteProblem(payload);
+  if (problem) return respond(req, false, problem);
+
+  /*
+    AND IT COUNTS. Thirty requests in one burst from one address used to make
+    thirty leads. The hidden box above stops the laziest script and nothing
+    else, and a queue with four hundred fake rows in it is a queue she stops
+    opening. Six in ten minutes is far more than a household asking about
+    auto, home and an umbrella, and far less than a script wants.
+
+    Counted after validation, so a person fixing a typo is not spending their
+    allowance, and counted per instance, with the limits lib/ratelimit.ts
+    describes.
+  */
+  const who = clientKey(req);
+  if (!quotes.allowed(who)) {
+    console.warn("[quote] too many requests from one address; refused", who);
+    return respond(req, false, "That is a lot of requests from one connection in a few minutes.", 429);
   }
+  quotes.hit(who);
 
   // The full payload, so nothing is lost while delivery is unconfigured.
   console.log(
@@ -136,14 +191,17 @@ export async function POST(req: Request) {
 }
 
 /** Redirect for the no-JS form post, JSON for the fetch path. */
-function respond(req: Request, ok: boolean, error?: string) {
+function respond(req: Request, ok: boolean, error?: string, status = 400) {
   const wantsJson = (req.headers.get("accept") || "").includes("application/json");
   if (wantsJson) {
     return NextResponse.json(ok ? { ok: true } : { ok: false, error }, {
-      status: ok ? 200 : 400,
+      status: ok ? 200 : status,
     });
   }
-  const url = new URL(ok ? "/quote/received" : "/quote?error=1", req.url);
+  // #send-failed is a line in the form that CSS shows when it is the target
+  // (QuoteForm.tsx). This used to be ?error=1, which nothing read, so a
+  // refused request landed on a clean, empty form with no word about it.
+  const url = new URL(ok ? "/quote/received" : "/quote#send-failed", req.url);
   // 303 so the browser follows with GET. A 301 can turn a POST into a GET
   // implicitly and is the wrong tool; 303 says it on purpose.
   return NextResponse.redirect(url, 303);

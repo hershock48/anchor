@@ -19,7 +19,31 @@ import type { NextConfig } from "next";
 const PITCH_HOSTS = "([a-z0-9-]+\\.glazedweb\\.com|[a-z0-9-]+\\.vercel\\.app)";
 const onPitchHost = [{ type: "host" as const, value: PITCH_HOSTS }];
 
+/**
+ * Where the proposal's own files may be opened: a pitch host, or this
+ * machine. Anywhere else, which means the client's own domain, they are a
+ * 404.
+ *
+ * The rewrites below put the proposal at "/" on a pitch host and nowhere on
+ * hers. But the proposal is a file in /public, and a file in /public is
+ * served at its own path on every host the project answers to. So until 23
+ * December 2026, the day her domain is pointed here,
+ * anchorinsurancerm.com/pitch/anchor/index.html would have opened the
+ * proposal, with the price, the comparison to her alternatives and the
+ * studio's letter to her, and with no noindex header on it, because that
+ * header is scoped to pitch hosts too. Found by asking for that path with
+ * her domain in the Host header. The README's plan is to delete the pitch
+ * after she signs; this makes the gap between launch and that deletion safe
+ * instead of relying on the order of two chores.
+ */
+const PROPOSAL_HOSTS = `(${PITCH_HOSTS}|localhost|127\\.0\\.0\\.1)(:\\d+)?`;
+const proposalHosts = [{ type: "host" as const, value: PROPOSAL_HOSTS }];
+
 const nextConfig: NextConfig = {
+  // "X-Powered-By: Next.js" tells a scanner which advisories to try first and
+  // tells a visitor nothing.
+  poweredByHeader: false,
+
   async rewrites() {
     /**
      * THE HOST SPLIT.
@@ -46,6 +70,10 @@ const nextConfig: NextConfig = {
         { source: "/logo", destination: "/pitch/anchor/logo.html", has: onPitchHost },
         { source: "/demo", destination: "/", has: onPitchHost },
         { source: "/demo/:path*", destination: "/:path*", has: onPitchHost },
+        // Off a pitch host the proposal's files do not exist. The destination
+        // is a path with no page behind it, so the answer is the site's own
+        // 404, with a 404 status.
+        { source: "/pitch/:path*", destination: "/proposal-is-not-on-this-address", missing: proposalHosts },
       ],
       afterFiles: [],
       fallback: [],
@@ -108,7 +136,16 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          // The site uses none of these, so no page and no script on it may
+          // ask for them.
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
         ],
+      },
+      {
+        // Belt and braces for the rewrite above: wherever a proposal file is
+        // served from, it says noindex itself.
+        source: "/pitch/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
     ];
   },

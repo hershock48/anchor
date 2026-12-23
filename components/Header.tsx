@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Lockup } from "./Logo";
 import { useHomeHref } from "./HomeLink";
 import { site, isPlaceholder } from "@/lib/site";
@@ -42,7 +42,39 @@ export default function Header({ phone, phoneHref }: { phone: string; phoneHref:
    *
    * Do not replace this with a button and state to get a nicer animation.
    * The animation is not worth either failure.
+   *
+   * IT OPENS AND SHUTS WITH NO JAVASCRIPT, AND SCRIPT ADDS TWO THINGS ON TOP.
+   * When the menu was React state it closed itself on every navigation
+   * (`useEffect(() => setOpen(false), [pathname])`). The move to <details>
+   * dropped that line and left its import behind, unused, as the only trace.
+   * From then until 23 December 2026 the header, which stays mounted between
+   * pages, kept the menu open across a tap: pick Coverage on a phone and the
+   * Coverage page arrived with the seven-row menu still open over the top of
+   * it. Found by tapping a link in it.
+   *
+   *  1. The menu closes when the page changes.
+   *  2. Escape closes it and hands focus back to the Menu button, which is
+   *     what a keyboard user expects of anything that opens.
+   *
+   * Neither is needed for the links to work, so the no-script behaviour and
+   * the layout-shift measurement above are untouched.
    */
+  const menu = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    if (menu.current) menu.current.open = false;
+  }, [pathname]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const d = menu.current;
+      if (e.key !== "Escape" || !d || !d.open) return;
+      d.open = false;
+      d.querySelector("summary")?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
   const phoneReady = !isPlaceholder(phone);
 
@@ -84,7 +116,7 @@ export default function Header({ phone, phoneHref }: { phone: string; phoneHref:
 
       </div>
 
-      <details className="mnav">
+      <details className="mnav" ref={menu}>
         <summary className="mnav-toggle" aria-label="Menu">
           <span className="mnav-word">Menu</span>
           <span aria-hidden="true" className="bars">

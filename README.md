@@ -851,6 +851,88 @@ does not. The mobile menu is now a native `<details>`: collapsed in the server's
 HTML so nothing moves, open without JavaScript so every link is reachable.
 **0.3947 to 0.0009.**
 
+## The second look, 23 December 2026
+
+Kevin asked for a double check with the site three months and fourteen
+commits past its last full pass. Every harness was green before it started:
+0 axe violations and no overflow on 24 routes at four widths. **The harness
+only checks what somebody thought to test, so this pass did things instead:**
+typed markup into the facts screen, pressed Enter where a thumb presses Go,
+sent the form with no consent box, asked for the proposal with her domain in
+the Host header, tapped a link in the phone menu. It found fourteen things.
+
+**Could have hurt somebody**
+
+- **The facts screen could put a script on the public site.** The homepage's
+  structured data printed the street, city, email and hours with
+  `JSON.stringify`, which leaves `<` alone, so an address of
+  `</script><script>...` ran on every page for every visitor. It needed the
+  workroom passcode. Escaped at the output (`components/LocalBusinessSchema.tsx`
+  has the account) and refused at the input (`factError`).
+- **The proposal was reachable on her own domain.** A file in `/public` is
+  served on every host, so `anchorinsurancerm.com/pitch/anchor/index.html`
+  would have opened the proposal, price and all, with no noindex header. Off
+  a pitch host those paths are a 404 now (`next.config.ts`).
+- **The bot trap could have been eating real requests.** It was a hidden box
+  named `company`. Chrome's autofill ignores `autocomplete="off"` for address
+  details and fills a saved employer into exactly that, and a filled trap was
+  answered "Got it" and thrown away without a log line. Renamed to something
+  autofill does not know, on both forms, and a tripped trap now leaves one
+  line in the log. **Nobody can say whether this ever cost a submission.**
+- **The server took a quote with no consent.** It checked three boxes were not
+  empty and trusted the browser for the rest. It checks consent, the ZIP, the
+  phone and the email now, and says what is wrong in a sentence.
+- **Nothing counted.** Thirty requests in a burst made thirty leads, and the
+  intake sheet could be used to spend the studio's sending allowance. Six
+  quotes or five intake sheets per address in ten minutes.
+
+**Annoyed somebody**
+
+- The phone menu stayed open over the next page after a link in it was
+  tapped. The close-on-navigate line was lost when the menu became a
+  `<details>`; its unused import was the only trace.
+- Enter (the phone keyboard's Go) did nothing on step one of the quote form.
+- Continue, Back and Send each threw keyboard focus back to the top of the
+  page. Focus follows the step now, and lands on "Got it." after a send.
+- A refused no-script send landed on a clean empty form with no message. It
+  lands on `/quote#send-failed`, and CSS alone shows the line.
+- Every error ended "Nothing was lost", including the ones about a bad ZIP.
+- Android's blue tap box was still on. Off at `html`, with press states.
+
+**Told a search engine the wrong thing, or nothing**
+
+- The hours were in the structured data as prose, which Google ignores. They
+  are `dayOfWeek`, `opens` and `closes` now, and a row that cannot be read
+  exactly ("By appointment") is left out rather than guessed (`lib/hours.ts`).
+- Two guide titles ran to 78 and 88 characters with the site name appended,
+  and three descriptions ran past 165.
+- `X-Powered-By: Next.js` was on every response.
+
+**Also changed:** two build-time libraries with advisories (`semver`,
+`source-map-js`) were moved up by `npm audit fix`, which does not touch Next;
+the two before-launch boxes (her story, the retention
+period) now speak to her as "you", the house rule since 2 December; the
+proposal's "test it" line no longer offers a bill to pay.
+
+### Not fixed here, because each is somebody's decision
+
+- [ ] **Quote requests are not emailed to anyone.** They land in the workroom
+      and in the log, and `QUOTE_TO` is unset in Vercel. The form promises a
+      call "usually the same business day". That promise is kept only if she
+      opens the workroom. See "The quote form has no inbox yet". This is the
+      launch blocker.
+- [ ] **Five payment secrets are still in the Vercel project**
+      (`STRIPE_SECRET_KEY`, `STRIPE_ACCOUNT`, `PAY_LINK_SECRET`,
+      `PAY_NOTIFY_TO`, `CRON_SECRET`). Nothing reads them since 17 September.
+      A live key nothing uses is all risk and no use; delete them there.
+- [ ] **One of the proposal's proof links is dead:**
+      `ioninsurance.com/quotes-for-a-cause/` answers 404.
+- [ ] **No content security policy.** The other safety headers are on. Adding
+      one needs the harness run against a copy without it, which is a known
+      trap in this studio's tooling, so it is its own piece of work.
+- [ ] **The intake sheet still asks what she has already answered**, and one
+      question about collecting premiums, which went with the payment code.
+
 ## The pitch, in this repo
 
 | Path | What it is |

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { clientKey, limiter } from "@/lib/ratelimit";
 
 export const runtime = "nodejs";
 /** A handler whose behavior depends on the request cannot be cached. */
@@ -89,6 +90,8 @@ const SECTIONS: [string, [string, string][]][] = [
 
 const FIELDS = SECTIONS.flatMap(([, rows]) => rows.map(([f]) => f));
 
+const intakes = limiter("intake", { windowMs: 10 * 60 * 1000, max: 5 });
+
 function clean(v: FormDataEntryValue | null): string {
   return typeof v === "string" ? v.trim().slice(0, 2000) : "";
 }
@@ -117,8 +120,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: "bad_request" }, { status: 400 });
   }
 
-  // Honeypot, same as the quote form: accept silently, deliver nothing.
-  if (clean(form.get("company"))) {
+  // The bot trap, same as the quote form: answer "sent", deliver nothing,
+  // and leave one line in the log so a trap that is catching a real person
+  // does not look like a trap that is catching nobody.
+  if (clean(form.get("hp_extra"))) {
+    console.warn("[intake] the bot trap was filled; submission dropped");
     return respond(req, true);
   }
 
@@ -130,6 +136,17 @@ export async function POST(req: Request) {
     console.warn("[intake] submission rejected: no name");
     return respond(req, false);
   }
+
+  // Every accepted submission is an email to the studio through a paid
+  // sending service, and this door had no counter on it: a script could have
+  // spent the studio's sending allowance one request at a time. Five in ten
+  // minutes is more than anyone filling in one sheet needs.
+  const who = clientKey(req);
+  if (!intakes.allowed(who)) {
+    console.warn("[intake] too many submissions from one address; refused", who);
+    return respond(req, false, "too_many", 429);
+  }
+  intakes.hit(who);
 
   // The full payload first, so nothing is lost if delivery fails or is unset.
   console.log(
@@ -172,11 +189,11 @@ export async function POST(req: Request) {
 }
 
 /** Redirect for the no-JS form post, JSON for a fetch path if one ever exists. */
-function respond(req: Request, ok: boolean) {
+function respond(req: Request, ok: boolean, error = "missing_name", status = 400) {
   const wantsJson = (req.headers.get("accept") || "").includes("application/json");
   if (wantsJson) {
-    return NextResponse.json(ok ? { ok: true } : { ok: false, error: "missing_name" }, {
-      status: ok ? 200 : 400,
+    return NextResponse.json(ok ? { ok: true } : { ok: false, error }, {
+      status: ok ? 200 : status,
     });
   }
   // 303 so the browser follows with GET; see /api/quote for why not 301.

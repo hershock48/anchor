@@ -49,8 +49,9 @@ export default async function Privacy() {
             and the notes we make while working on your quote, and nothing else about you.
           </p>
           <p className="ph-block">
-            <span className="ph">Retention period to confirm</span>. Quote requests we do not
-            write get deleted on a schedule; the exact one goes here once the agency sets it.
+            <span className="ph">Your answer goes here</span>: how long you want to keep a quote
+            request you did not write. Tell us the number of months and this box becomes
+            that sentence.
           </p>
 
           <h2>Payments</h2>

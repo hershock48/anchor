@@ -87,7 +87,7 @@ export const guides: Guide[] = [
     title: "After March 6: what a wind and hail claim actually involves",
     dek: "The strongest tornado in Michigan since 1977 came through this March.",
     description:
-      "The March 6, 2026 tornadoes hit Branch, St. Joseph, Cass and Calhoun counties. What a wind and hail deductible really costs, what replacement cost means, and how to spot a storm chaser.",
+      "After the March 6, 2026 tornadoes: what a wind and hail deductible really costs, what replacement cost means, and how to spot a storm chaser.",
     body: [
       {
         p: "On March 6, 2026 four tornadoes touched down across southern Michigan. The Union City tornado was rated EF-3 with peak winds of 160 mph and killed three people, injuring twelve. The National Weather Service recorded it as the strongest tornado in Michigan since the F4 that struck Kalamazoo and Eaton counties on April 2, 1977. It was a couple of hours west of here, which is close enough to be the same weather and far enough that most people around Manchester watched it on the news.",
@@ -121,7 +121,7 @@ export const guides: Guide[] = [
     title: "ZIP codes were banned in 2020. So why does your address still matter?",
     dek: "Because the rating factor changed shape instead of going away.",
     description:
-      "Michigan banned ZIP code and credit score as auto insurance rating factors in 2020. Territories drawn from census tracts replaced them, which is why Manchester, Chelsea and Saline still quote differently.",
+      "Michigan banned ZIP code as an auto rating factor in 2020. Territories replaced it, which is why Manchester, Chelsea and Saline still quote differently.",
     body: [
       {
         p: "The 2019 reform banned a specific list of rating factors from Michigan auto insurance, ZIP code and credit score among them, and the ban took effect in 2020. People reasonably concluded that where they live stopped mattering. Two quotes from two sides of the same county say otherwise.",

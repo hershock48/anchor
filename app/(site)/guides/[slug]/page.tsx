@@ -10,7 +10,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const g = guides.find((x) => x.slug === slug);
   if (!g) return {};
-  return { title: g.title, description: g.description, alternates: { canonical: `/guides/${g.slug}` } };
+  // The layout adds " | Anchor Insurance" to every title, 19 characters, and a
+  // search result shows about 60. A guide headline is written to be read, not
+  // to fit, so when the pair would run long the headline goes out alone
+  // rather than being cut off in the middle by a name the searcher has not
+  // met yet. Measured 23 December 2026: two guides came to 78 and 88.
+  const title = g.title.length + 19 > 60 ? { absolute: g.title } : g.title;
+  return { title, description: g.description, alternates: { canonical: `/guides/${g.slug}` } };
 }
 
 export default async function GuidePage({ params }: { params: Promise<{ slug: string }> }) {
