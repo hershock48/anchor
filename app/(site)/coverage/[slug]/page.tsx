@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { lines, isPlaceholder } from "@/lib/site";
 import Fact from "@/components/Fact";
 import { getFacts } from "@/lib/content";
+import QuoteBand from "@/components/QuoteBand";
+import Wave from "@/components/Wave";
 
 export function generateStaticParams() {
   return lines.map((l) => ({ slug: l.slug }));
@@ -36,11 +38,19 @@ export default async function CoveragePage({ params }: { params: Promise<{ slug:
         <div className="wrap">
           <p className="kicker">Coverage</p>
           <h1>{line.name}</h1>
-          <p className="lede" style={{ marginTop: 14 }}>{line.blurb}</p>
+          <p className="lede" style={{ marginTop: 14 }}>
+            {line.blurb}
+            {/* One name for the line, everywhere: Business. "Commercial" is
+                the word a policy and a search use, so it is said once here
+                and explained in the glossary. */}
+            {line.slug === "business" ? " It is also called commercial insurance." : null}
+          </p>
+          {/* To the form at the foot of this page, with this line already
+              chosen. It used to leave for /quote. */}
           <p style={{ marginTop: 22 }}>
-            <Link className="btn" href={`/quote?line=${line.slug}`}>
+            <a className="btn" href="#quote">
               Get a {line.name.toLowerCase()} quote
-            </Link>
+            </a>
           </p>
         </div>
       </section>
@@ -61,7 +71,7 @@ export default async function CoveragePage({ params }: { params: Promise<{ slug:
             {line.slug === "auto" ? (
               <p className="callout">
                 Before you pick a personal injury protection level, look at what each one
-                actually saves. <Link href="/tools/michigan-pip">We built a tool for it.</Link>
+                actually saves. <Link href="/tools/michigan-pip">Our no-fault guide lists all six.</Link>
               </p>
             ) : null}
 
@@ -96,8 +106,15 @@ export default async function CoveragePage({ params }: { params: Promise<{ slug:
           <aside className="side">
             <h2>Ask a person</h2>
             <p>
-              Send the declarations page from your current policy and we will read it and tell
-              you plainly what is missing and what is overbought.
+              {isPlaceholder(facts.contact.email) ? (
+                "Send us"
+              ) : (
+                <a href={`mailto:${facts.contact.email}`}>Email us</a>
+              )}{" "}
+              the{" "}
+              <Link href="/guides/glossary#declarations-page">declarations page</Link> from your
+              current policy, which is the summary at the front. We will read it and tell you
+              plainly what is missing and what is overbought.
             </p>
             {!isPlaceholder(facts.contact.phone) ? (
               <p><a className="btn ghost" href={`tel:${facts.contact.phoneHref}`}>Call {facts.contact.phone}</a></p>
@@ -113,6 +130,13 @@ export default async function CoveragePage({ params }: { params: Promise<{ slug:
           </aside>
         </div>
       </section>
+
+      <Wave fill="var(--gold)" bg="var(--paper)" />
+      <QuoteBand facts={facts} line={line.slug}>
+        We ask for your name, your phone number and your ZIP code, and we go through the rest
+        with you on the call. We compare several carriers for {line.name.toLowerCase()} coverage
+        and tell you if we cannot beat what you have.
+      </QuoteBand>
     </>
   );
 }

@@ -44,8 +44,11 @@ export const marketNotes: string[] = [
   // belongs to.
   "Unlimited lifetime medical: Michigan only",
   "3 in 10 MI vehicles now limited",
-  "Attendant care: about $14 a year",
-  "Only 5% of drivers carry it",
+  // EACH ITEM STANDS ALONE. The fourth read "Only 5% of drivers carry it",
+  // and "it" was the item before, which has scrolled off by the time the
+  // fourth arrives, or has not arrived yet on the loop's first pass.
+  "Excess attendant care: about $14 a year",
+  "Only 5% of drivers carry excess attendant care",
   // FOUR, since 5 October 2026. The client's meeting notes took three off:
   // the PIP savings figure, the ZIP rating ban and the mini-tort cap. Each is
   // still on the page it belongs to (the PIP tool and the guides).

@@ -29,7 +29,8 @@ export default async function Privacy() {
           <p>
             The form asks for a name, a phone number, a ZIP code and optionally an email
             address, a street address, who covers you now and when it renews. That is all it
-            asks for.
+            asks for. If you mistype your phone number you can correct it for two hours after
+            you send the form, from the same screen.
           </p>
           <p>
             <strong>It deliberately does not ask for dates of birth, driver&rsquo;s license
@@ -48,11 +49,19 @@ export default async function Privacy() {
             Nobody outside the agency can see that list. It holds what you typed on the form
             and the notes we make while working on your quote, and nothing else about you.
           </p>
-          <p className="ph-block">
-            <span className="ph">Your answer goes here</span>: how long you want to keep a quote
-            request you did not write. Tell us the number of months and this box becomes
-            that sentence.
-          </p>
+          {/* ONLY BEFORE LAUNCH, like the box on the about page. It is a
+              question to the client and it was on a public page. After
+              launch it must be a sentence with her number in it: the
+              README's launch list will not let the flag flip without one,
+              because this page's own description promises "how long it is
+              kept". */}
+          {!site.urlConfirmed && (
+            <p className="ph-block">
+              <span className="ph">Your answer goes here</span>: how long you want to keep a quote
+              request you did not write. Tell us the number of months and this box becomes
+              that sentence.
+            </p>
+          )}
 
           <h2>Payments</h2>
           <p>

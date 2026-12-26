@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LEAD_STATUSES, type Lead, type LeadStatus } from "@/lib/workroom/leads";
+import { LEAD_STATUSES, STATUS_MEANING, type Lead, type LeadStatus } from "@/lib/workroom/leads";
 import { when, telHref } from "./format";
 
 /**
@@ -19,6 +19,23 @@ export default function LeadDetail({ id }: { id: string }) {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
   const [busy, setBusy] = useState(false);
+  /** The delete button asks once, in the page, before it does anything. */
+  const [asking, setAsking] = useState(false);
+
+  async function remove() {
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch(`/api/workroom/leads?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("refused");
+      // Back to the queue, where the row is now missing, which is the proof.
+      window.location.assign("/workroom");
+    } catch {
+      setError("That did not delete. Nothing was removed.");
+      setBusy(false);
+      setAsking(false);
+    }
+  }
 
   useEffect(() => {
     (async () => {
@@ -113,6 +130,20 @@ export default function LeadDetail({ id }: { id: string }) {
           </button>
         ))}
       </div>
+      {/* What the chosen pile means, in a sentence. Five one-word buttons
+          told her nothing about when to press which. */}
+      <p className="wr-muted wr-status-means">{STATUS_MEANING[lead.status]}</p>
+      <details className="wr-legend">
+        <summary>What each one means</summary>
+        <dl>
+          {LEAD_STATUSES.map((s) => (
+            <div key={s}>
+              <dt>{s[0].toUpperCase() + s.slice(1)}</dt>
+              <dd>{STATUS_MEANING[s]}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
 
       <h2 className="wr-h2">What they told us</h2>
       <dl className="wr-facts">
@@ -146,6 +177,35 @@ export default function LeadDetail({ id }: { id: string }) {
         {saved && <span className="wr-saved" role="status">{saved}</span>}
         {error && <span className="wr-error" role="alert">{error}</span>}
       </div>
+
+      {/* Removing a lead. Kept at the very bottom and behind a second
+          press, because it is the one thing on this screen that cannot be
+          taken back. */}
+      <h2 className="wr-h2">Remove this lead</h2>
+      {asking ? (
+        <div className="wr-panel wr-danger" role="group" aria-labelledby="wr-del-q">
+          <p id="wr-del-q">
+            <strong>Delete {lead.name || "this lead"} for good?</strong> Their request and your
+            notes on it will be gone, and this cannot be undone.
+          </p>
+          <div className="wr-save-row">
+            <button className="wr-btn wr-btn-danger" type="button" disabled={busy} onClick={remove}>
+              {busy ? "Deleting…" : "Yes, delete it"}
+            </button>
+            <button className="wr-link" type="button" disabled={busy} onClick={() => setAsking(false)}>
+              No, keep it
+            </button>
+          </div>
+        </div>
+      ) : (
+        <p className="wr-muted">
+          For a test, a duplicate, or someone who asked to be taken off your list. To keep a
+          record of a lead that went nowhere, mark it Lost.{" "}
+          <button className="wr-link" type="button" onClick={() => setAsking(true)}>
+            Delete this lead
+          </button>
+        </p>
+      )}
     </>
   );
 }

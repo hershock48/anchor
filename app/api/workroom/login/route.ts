@@ -42,9 +42,15 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as { passcode?: unknown };
 
   if (!logins.allowed(key)) {
+    // It said "Wait a few minutes", which is a wait with no end to it. The
+    // limiter knows exactly when the oldest miss ages out, so say that.
+    const wait = logins.retryAfterSec(key);
+    const minutes = Math.max(1, Math.ceil(wait / 60));
     return NextResponse.json(
-      { error: "Too many tries. Wait a few minutes." },
-      { status: 429, headers: { "Retry-After": String(logins.retryAfterSec()) } }
+      {
+        error: `Too many tries. You can try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`,
+      },
+      { status: 429, headers: { "Retry-After": String(wait) } }
     );
   }
 

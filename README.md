@@ -144,11 +144,16 @@ real.
       write-a-review URL from the Business Profile dashboard, not the profile
       URL. The review ask renders a marked blank until it lands
 - [ ] **The Facebook page URL** — `site.social.facebook`. It is where the giving
-      specifics will live now, so the giving page and the giving card point at it
-      once it lands; until then they read as plain copy with no link
+      specifics will live now. Four sentences (homepage, giving page twice,
+      about page) say "our social pages" until it lands and become a link to
+      "our Facebook page" when it does (`components/SocialPages.tsx`)
 - [ ] **Her story** — `app/(site)/about/page.tsx`. Comes out of a recorded hour with her,
-      in her words. The single most damaging thing on this site to invent
-- [ ] **Privacy retention period** — `app/(site)/privacy/page.tsx`
+      in her words. The single most damaging thing on this site to invent.
+      **Its marked box disappears when `site.urlConfirmed` flips**, so the
+      story has to be in before the flag is
+- [ ] **Privacy retention period** — `app/(site)/privacy/page.tsx`. Same
+      rule as her story: the marked box hides at launch, so the number has
+      to be written first
 - [ ] **Real photographs.** There are none. No stock, on purpose
 - [ ] **The domain.** `site.url` is `anchorinsurancerm.com` as of 20 October
       2026: her email is on it and it is registered at Namecheap. It is not
@@ -997,6 +1002,99 @@ door given another lead's key, and the tab and gutter scans at 320, 360 and
 390; 0 axe violations and no overflow on 23 routes at four widths; keyboard
 order, reduced motion and the hero's contrast read from pixels again, since
 the wider gutter moved the pane.
+
+## The usability pass, 26 December 2026
+
+Kevin asked for the site to be read against Nielsen's ten usability
+heuristics, got thirty findings, and said to fix them all. Twenty-nine are
+fixed here. The thirtieth is his own wording and stays.
+
+**The five that mattered were all in the quote path.**
+
+- *A ZIP code outside Michigan was accepted.* She is licensed in Michigan
+  only. `lib/quote-check.ts` holds one set of checks that the browser and
+  `app/api/quote` both run, and a ZIP that does not start with 48 or 49 is
+  turned away with a sentence that leaves room for somebody moving here.
+- *The browser answered a bad ZIP with "match the requested format".* The
+  form runs its own checks when a script is running and puts the reason
+  under the box it is about, with the cursor in that box. The server names
+  the box too (`field` in its JSON). With scripts off the browser's bubble
+  still appears, and the ZIP box has a `title` so it says something useful.
+- *The confirmation never repeated the phone number.* It reads it back in
+  the lime box and on the last screen.
+- *A mistyped number could not be fixed.* "Wrong number?" opens a box. The
+  correction goes through the same two-hour ticket as the optional answers
+  (`app/api/quote/details` takes a `phone` now, checked the same way), so
+  it changes that lead and makes no second one. The site log keeps the old
+  number beside the new one.
+- *"Send your declarations page" led to a form with no way to send one.*
+  Every place that asks for it gives her email address and says what a
+  declarations page is. **An upload was not built.** It needs somewhere to
+  keep files that hold policy numbers, and that is Kevin's and her decision.
+
+**The rest, by heuristic.**
+
+1. *Status.* The headline over a quote form changes to "Your request is in"
+   once it is sent (`data-quote-scope`, plain CSS). The phone menu marks the
+   page you are on. The contact page says whether the office is open right
+   now (`components/OpenNow.tsx`, reading her hours in Michigan time; it
+   says nothing on the six holidays in `lib/hours.ts`, when it cannot know).
+2. *Plain words.* "PIP tool" is "No-fault guide" everywhere. The two rail
+   items that said "it" name the coverage. "Declarations page" is explained
+   wherever it is used. *Left alone:* "give you a jingle", which is Kevin's
+   line of 29 September.
+3. *Control.* The rail has a pause button and also stops under a mouse. The
+   owner can delete a lead, behind a question that says it cannot be undone.
+4. *Consistency.* The line is "Business" everywhere and its page says once
+   that it is also called commercial insurance. Links in the cross-sell
+   cards are one color. The no-fault guide has one name and Guides is in
+   the menu.
+5. *Prevention.* "No thanks" asks before discarding typed answers. The
+   owner's fact changes show old beside new before anything is published.
+6. *Recognition.* The giving copy links her Facebook page once she gives its
+   address (`components/SocialPages.tsx`). Hours are in every footer.
+7. *Shortcuts.* The address opens directions, built from the street address
+   and never a search by name. The leads queue has a search box, three
+   orders and a spreadsheet download. Every coverage page ends in the quote
+   form with its own line already chosen.
+8. *Less on screen.* The header button is the same gold as the edge tab. The
+   footer carries one giving line where it had two paragraphs. On a phone
+   the homepage's coverage cards sit two to a row. See the next heading for
+   the placeholder boxes.
+9. *Errors.* Covered above, plus the workroom lockout, which now says how
+   many minutes are left.
+10. *Help.* `/guides/glossary`, 24 words, each with its own address so a
+    page can link to one. Both workroom screens say what the five piles mean.
+
+**Four judgment calls Kevin should know about.**
+
+- **The two placeholder boxes are hidden by the launch flag, and are still
+  owed.** The About page's "your story" box and the privacy page's retention
+  box show until `site.urlConfirmed` is true and vanish when it flips. So
+  flipping the flag before her story and her retention period are written
+  ships an About page with a hole in it. Both are on the placeholder list.
+- **The footer's standing statements moved, and none was dropped.** "No
+  purchase necessary" stays in every footer. The sentence about not
+  donating to organizations she insures is on `/giving#rules`, one tap
+  away, and the footer links there.
+- **The header button was kept.** The finding was three quote controls in
+  three styles on the first desktop screen. Removing the header one would
+  leave a desktop visitor with only the edge tab once the hero scrolls off.
+- **The spreadsheet download is made in the browser** from the leads on
+  screen and goes nowhere else. Cells starting with =, +, - or @ get an
+  apostrophe in front, since the list is typed by strangers and a
+  spreadsheet runs such a cell as a formula.
+
+The rail was re-measured after its wording changed and its two durations
+reset to hold the old speeds (21 and 16.5 pixels a second).
+
+Checked: 111 checks written for these fixes and the 108 standing break-it
+checks, 0 axe violations and no overflow on 23 routes at 320, 390, 768 and
+1440, and the gutter scan at 320, 360 and 390 on eleven pages. One thing the
+auditor caught that the checks had not: the new "email us" link in the gold
+band was gold on gold.
+
+---
 
 ## The pitch, in this repo
 

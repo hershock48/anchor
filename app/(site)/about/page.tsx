@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { site, giving, isPlaceholder } from "@/lib/site";
+import { site, giving } from "@/lib/site";
 import Fact from "@/components/Fact";
 import { getFacts } from "@/lib/content";
+import SocialPages from "@/components/SocialPages";
 
 export async function generateMetadata() {
   const facts = await getFacts();
@@ -37,11 +38,20 @@ export default async function About() {
                 left for itself on a page she is the one reading. The house
                 rule since 2 December: a before-launch box speaks to the
                 client as "you". */}
-            <p className="ph-block">
-              <span className="ph">Your story goes here</span>, written from a recorded
-              conversation in your own words. Why you started the agency, why the giving is
-              built into it, what you did before this, and who you are in this town.
-            </p>
+            {/* ONLY BEFORE LAUNCH. This box is a note to the client, and it
+                was on a page any visitor could open. It shows while the
+                site is still on the studio's address (urlConfirmed false)
+                and is gone the day the site moves to hers. If her story is
+                not written by then the page opens on "What independent
+                means", which reads fine and says less: the README's launch
+                list carries it. */}
+            {!site.urlConfirmed && (
+              <p className="ph-block">
+                <span className="ph">Your story goes here</span>, written from a recorded
+                conversation in your own words. Why you started the agency, why the giving is
+                built into it, what you did before this, and who you are in this town.
+              </p>
+            )}
 
             <h2>What independent means</h2>
             <p>
@@ -60,9 +70,9 @@ export default async function About() {
             <h2>The giving</h2>
             <p>
               {giving.share.charAt(0).toUpperCase() + giving.share.slice(1)} comes back to
-              causes in the community. We pick them close to home,
-              and we post each one as it happens on our social pages: who they are, why we
-              picked them, what came of it.
+              causes in the community. We pick them close to home, and we post each one as it
+              happens on <SocialPages facebook={facts.social.facebook} />, with who they are,
+              why we picked them and what came of it.
             </p>
             <p>
               We are new, so the record starts short, and we would rather it grow honestly

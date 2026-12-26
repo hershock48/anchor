@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getStore, newId, type Lead } from "@/lib/workroom/store";
 import { clientKey, limiter } from "@/lib/ratelimit";
+import { quoteProblem } from "@/lib/quote-check";
 
 export const runtime = "nodejs";
 /** A page or handler whose behavior depends on the request cannot be cached. */
@@ -58,23 +59,6 @@ function clean(v: FormDataEntryValue | null): string {
 
 const quotes = limiter("quote", { windowMs: 10 * 60 * 1000, max: 6 });
 
-/** The first thing wrong with a submission, said to a person, or null. */
-function quoteProblem(p: Record<string, string>): string | null {
-  if (!p.name) return "We need a name to ask for when we call.";
-  const digits = p.phone.replace(/\D/g, "");
-  // Ten digits, or eleven with the leading 1. An extension typed after the
-  // number is fine and stays in the stored value; the count is of the first
-  // run that looks like a phone number.
-  if (digits.length < 10) return "We need a phone number with an area code so we can call you back.";
-  if (!/^\d{5}$/.test(p.zip)) return "We need a five digit ZIP code.";
-  if (p.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email)) {
-    return "That email address does not look right. It is optional, so you can also leave it blank.";
-  }
-  if (p.consent !== "yes") {
-    return "Please tick the box that says we may call or text you about this request. We cannot call without it.";
-  }
-  return null;
-}
 
 export async function POST(req: Request) {
   let form: FormData;
@@ -108,11 +92,19 @@ export async function POST(req: Request) {
     next to it, which is the one that matters: the agency calls and texts on
     the strength of that box, so a lead must not exist without it.
 
-    The messages are written for the person reading them under the form, not
-    for a log.
+    The messages are written for the person reading them, not for a log, and
+    each one names the box it is about (lib/quote-check.ts), so the form can
+    put the sentence under that box and the cursor in it. The check also
+    turns away a ZIP code outside Michigan, the one state she is licensed in.
   */
-  const problem = quoteProblem(payload);
-  if (problem) return respond(req, false, problem);
+  const problem = quoteProblem({
+    name: payload.name,
+    phone: payload.phone,
+    zip: payload.zip,
+    email: payload.email,
+    consent: payload.consent,
+  });
+  if (problem) return respond(req, false, problem.message, 400, undefined, problem.field);
 
   /*
     AND IT COUNTS. Thirty requests in one burst from one address used to make
@@ -205,11 +197,12 @@ function respond(
   ok: boolean,
   error?: string,
   status = 400,
-  ticket?: { id: string; key: string }
+  ticket?: { id: string; key: string },
+  field?: string
 ) {
   const wantsJson = (req.headers.get("accept") || "").includes("application/json");
   if (wantsJson) {
-    return NextResponse.json(ok ? { ok: true, ...ticket } : { ok: false, error }, {
+    return NextResponse.json(ok ? { ok: true, ...ticket } : { ok: false, error, field }, {
       status: ok ? 200 : status,
     });
   }

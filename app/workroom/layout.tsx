@@ -138,6 +138,29 @@ export default function WorkroomLayout({ children }: { children: React.ReactNode
         .wr-link { font: inherit; font-size: 14px; font-weight: 600; color: var(--gold-ink); background: none; border: 0; cursor: pointer; padding: 9px 2px; text-decoration: underline; text-underline-offset: 3px; }
         .wr-link:hover { color: var(--navy); }
         .wr-panel { background: var(--paper-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 20px 18px; margin-bottom: 18px; }
+
+        /* ── added 26 December 2026: order, legend, review, delete ── */
+        .wr-sort select { font: inherit; font-size: 15px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper-2); color: var(--navy); }
+        .wr-link:disabled { color: var(--slate); cursor: default; text-decoration: none; }
+        .wr-legend { margin: -6px 0 18px; font-size: 14.5px; color: var(--navy); }
+        .wr-legend summary { cursor: pointer; font-weight: 600; color: var(--gold-ink); padding: 6px 0; width: fit-content; }
+        .wr-legend dl { margin: 8px 0 0; display: grid; gap: 8px; background: var(--paper-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+        .wr-legend dl div { display: grid; grid-template-columns: 76px 1fr; gap: 12px; }
+        .wr-legend dt { font-weight: 700; }
+        .wr-legend dd { margin: 0; color: var(--slate); }
+        .wr-status-means { margin: 12px 0 4px; }
+        .wr-review { margin-top: 30px; border: 2px solid var(--navy); }
+        .wr-review:focus { outline: none; }
+        .wr-changes { margin: 14px 0 0; display: grid; gap: 12px; }
+        .wr-changes dt { font-size: 12px; font-family: var(--font-mono), ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--slate); }
+        .wr-changes dd { margin: 4px 0 0; font-size: 15.5px; color: var(--navy); overflow-wrap: anywhere; }
+        .wr-was { color: var(--slate); text-decoration: line-through; }
+        .wr-review + .wr-save-sticky { margin-top: 0; border-top: 0; }
+        .wr-danger { border-color: #8c2b21; }
+        /* Two classes, because .wr-btn is declared further down this sheet
+           and would win on source order. */
+        .wr-btn.wr-btn-danger { background: #8c2b21; color: #fff; }
+        .wr-btn.wr-btn-danger:hover { background: #6f2019; color: #fff; }
         .wr-panel .wr-save-row { margin-top: 18px; }
         .wr-field select, .wr-field input[type="date"], .wr-field input[type="file"] { width: 100%; font: inherit; font-size: 16px; padding: 11px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper-2); color: var(--navy); }
         .wr-field select:focus, .wr-field input[type="date"]:focus { border-color: var(--navy); }

@@ -1,6 +1,7 @@
-import { giving, site, isPlaceholder } from "@/lib/site";
+import { giving, site } from "@/lib/site";
 import { getFacts } from "@/lib/content";
 import GivingCard from "@/components/GivingCard";
+import SocialPages from "@/components/SocialPages";
 
 export async function generateMetadata() {
   const facts = await getFacts();
@@ -21,7 +22,9 @@ export async function generateMetadata() {
  *
  * The Facebook pointer is gated on the placeholder the same way the review
  * ask is: until the real URL lands (lib/site.ts or the workroom), the copy stands without a
- * link rather than linking to nothing.
+ * link rather than linking to nothing. Every sentence that points at her
+ * social pages goes through components/SocialPages.tsx, so all of them
+ * become links the day the address is typed into the workroom.
  */
 export default async function Giving() {
   const facts = await getFacts();
@@ -34,7 +37,8 @@ export default async function Giving() {
           <p className="lede" style={{ marginTop: 14 }}>
             {giving.share.charAt(0).toUpperCase() + giving.share.slice(1)} comes back to
             causes in the community. This page says how that works.
-            The causes themselves go up on our social pages as we support them.
+            The causes themselves go up on <SocialPages facebook={facts.social.facebook} /> as
+            we support them.
           </p>
         </div>
       </section>
@@ -84,21 +88,19 @@ export default async function Giving() {
               <span className="step-n" aria-hidden="true">3</span>
               <h3>We post it where you already are</h3>
               <p>
-                Each cause goes up on our social pages as it happens: who they are, why we
-                picked them, and what came of it.
-                {!isPlaceholder(facts.social.facebook) && (
-                  <>
-                    {" "}
-                    <a href={facts.social.facebook}>Follow along on Facebook.</a>
-                  </>
-                )}
+                Each cause goes up on <SocialPages facebook={facts.social.facebook} /> as it
+                happens, with who they are, why we picked them and what came of it.
               </p>
             </li>
           </ol>
         </div>
       </section>
 
-      <section>
+      {/* id="rules": the footer's one giving line links here. The footer
+          carried two standing paragraphs on every page of the site until 26
+          December 2026; the longer one, about who the causes may be, lives
+          here now with the other rules. */}
+      <section id="rules">
         <div className="wrap">
           <h2>The rules we operate under</h2>
           <div className="rules">
@@ -114,6 +116,10 @@ export default async function Giving() {
             <div className="card">
               <h3>No purchase necessary</h3>
               <p>{giving.DISCLOSURE}</p>
+            </div>
+            <div className="card">
+              <h3>The causes are never our customers</h3>
+              <p>{giving.EXCLUSION_NOTE}</p>
             </div>
           </div>
           <p className="fineprint">

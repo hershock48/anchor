@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FACT_FIELDS, FACT_GROUPS, factError, type FactKey } from "@/lib/workroom/facts-def";
 
 /**
@@ -15,6 +15,12 @@ import { FACT_FIELDS, FACT_GROUPS, factError, type FactKey } from "@/lib/workroo
  * A fact the site does not have yet (the README's placeholder list) shows as
  * an empty box with a "Blank on the site" chip, so this screen is also the
  * handover checklist she can work through herself.
+ *
+ * NOTHING GOES LIVE ON ONE PRESS, since 26 December 2026. "Save and
+ * publish" used to write straight to the public site, so a slipped digit in
+ * the phone number was on every page before she had looked at it. The
+ * button now shows what is about to change, old value beside new, and a
+ * second button publishes it. When nothing has changed it says so.
  *
  * Fetches after the gate, like the queue and the payments screen: the server
  * page renders the gate without knowing anything, and the values only travel
@@ -37,6 +43,16 @@ export default function FactsEditor() {
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState("");
   const [failed, setFailed] = useState("");
+  /** The changes waiting for a second press, or null when not reviewing. */
+  const [review, setReview] = useState<{ key: FactKey; label: string; from: string; to: string }[] | null>(null);
+  const reviewRef = useRef<HTMLDivElement>(null);
+
+  // The review appears above the button that was just pressed, so focus goes
+  // to it: a keyboard or screen reader user is otherwise left on a button
+  // whose label has quietly changed.
+  useEffect(() => {
+    if (review) reviewRef.current?.focus();
+  }, [review]);
 
   useEffect(() => {
     (async () => {
@@ -71,6 +87,28 @@ export default function FactsEditor() {
     setErrors(found);
     if (Object.keys(found).length > 0) {
       setFailed("Check the marked boxes.");
+      setReview(null);
+      return;
+    }
+
+    // First press: show what would change. Second press (the button inside
+    // the review panel submits the same form) publishes it.
+    const changes = FACT_FIELDS.filter((f) => form[f.key].trim() !== (loaded?.values[f.key] ?? "").trim()).map(
+      (f) => ({
+        key: f.key,
+        label: f.label,
+        from: (loaded?.values[f.key] ?? "").trim(),
+        to: form[f.key].trim(),
+      })
+    );
+    if (changes.length === 0) {
+      setFailed("");
+      setReview(null);
+      setSaved("Nothing has changed, so there is nothing to publish.");
+      return;
+    }
+    if (!review) {
+      setReview(changes);
       return;
     }
 
@@ -88,8 +126,10 @@ export default function FactsEditor() {
       if (res.ok && data.values) {
         setLoaded(data as Loaded);
         setForm(data.values);
-        setSaved("Saved. The site shows it within a few seconds.");
+        setReview(null);
+        setSaved("Published. The site shows it within a few seconds.");
       } else if (data.errors) {
+        setReview(null);
         setErrors(data.errors);
         setFailed(data.error || "Check the marked boxes.");
       } else {
@@ -166,6 +206,9 @@ export default function FactsEditor() {
                       onChange={(e) => {
                         setForm({ ...form, [f.key]: e.target.value });
                         setSaved("");
+                        // An edit after the review is a different set of
+                        // changes, so the review starts over.
+                        setReview(null);
                       }}
                     />
                     {err ? (
@@ -186,10 +229,40 @@ export default function FactsEditor() {
           </section>
         ))}
 
+        {review ? (
+          <div className="wr-panel wr-review" role="group" aria-labelledby="wr-review-h" tabIndex={-1} ref={reviewRef}>
+            <h2 className="wr-h2" id="wr-review-h" style={{ marginTop: 0 }}>
+              Check before it goes live
+            </h2>
+            <p className="wr-muted" style={{ marginTop: 0 }}>
+              {review.length === 1 ? "This is the one change" : `These are the ${review.length} changes`} the
+              public site is about to show.
+            </p>
+            <dl className="wr-changes">
+              {review.map((c) => (
+                <div key={c.key}>
+                  <dt>{c.label}</dt>
+                  <dd>
+                    <span className="wr-was">{c.from || "blank"}</span>
+                    <span className="wr-sr"> becomes </span>
+                    <span aria-hidden="true"> → </span>
+                    <strong>{c.to || `${loaded.placeholders[c.key] || "blank"} (back to what the site was built with)`}</strong>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ) : null}
+
         <div className="wr-save-row wr-save-sticky">
           <button className="wr-btn" type="submit" disabled={busy}>
-            {busy ? "Saving…" : "Save and publish"}
+            {busy ? "Publishing…" : review ? "Publish to the site" : "Review changes"}
           </button>
+          {review ? (
+            <button className="wr-link" type="button" disabled={busy} onClick={() => setReview(null)}>
+              Keep editing
+            </button>
+          ) : null}
           {saved && (
             <span className="wr-saved" role="status">
               {saved}

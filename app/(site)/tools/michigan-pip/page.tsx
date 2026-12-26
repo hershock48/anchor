@@ -21,10 +21,11 @@ export default async function PipTool() {
     <>
       <section className="pagehead">
         <div className="wrap">
-          <p className="kicker">Michigan drivers</p>
+          <p className="kicker">No-fault guide</p>
           <h1>What each PIP level actually saves you</h1>
           <p className="lede" style={{ marginTop: 14 }}>
-            Michigan is the only state that still offers unlimited lifetime medical on an auto
+            PIP is personal injury protection, the part of a Michigan auto policy that pays
+            your medical bills after a crash. Michigan is the only state that still offers unlimited lifetime medical on an auto
             policy, and choosing what to do about it is the most consequential decision on the
             form. Here is what each level saves, and who is allowed to pick it.
           </p>

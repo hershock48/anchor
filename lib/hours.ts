@@ -68,3 +68,75 @@ export function openingHours(rows: { days: string; open: string }[]) {
   }
   return out;
 }
+
+/* ───────────────────────── open now ───────────────────────── */
+
+/**
+ * Whether the office is open at a given moment, from the same rows.
+ *
+ * The contact page said "One of us answers" at every hour of every day, and
+ * a visitor deciding whether to call at 7pm had to find the hours card and
+ * do the arithmetic. This answers the question they actually have.
+ *
+ * AS STRICT AS THE REST OF THIS FILE. It speaks only from rows that parse.
+ * "By appointment" is not open and not a time anyone can be told to call at,
+ * so a Saturday reads as closed with the next real opening named. If no row
+ * parses at all it returns null and the page says nothing.
+ *
+ * HOLIDAYS. The hours rows know nothing about them, and "Open now" on
+ * Christmas morning sends somebody to a phone nobody answers. On the fixed
+ * and floating federal holidays an office like this one closes for, this
+ * returns null: saying nothing is right, a guess either way is not.
+ *
+ * `now` is passed in as a weekday and a 24-hour HH:MM in the OFFICE's time
+ * zone, because the visitor's clock is not the office's.
+ */
+export type OpenState =
+  | { open: true; closes: string }
+  | { open: false; day: Day; opens: string; when: "today" | "tomorrow" | "later" };
+
+export function openState(
+  rows: { days: string; open: string }[],
+  now: { day: Day; time: string }
+): OpenState | null {
+  const byDay = new Map<Day, { opens: string; closes: string }>();
+  for (const row of rows) {
+    const times = timesFrom(row.open);
+    if (!times) continue;
+    for (const d of daysFrom(row.days)) byDay.set(d, times);
+  }
+  if (byDay.size === 0) return null;
+
+  const today = byDay.get(now.day);
+  if (today && now.time >= today.opens && now.time < today.closes) {
+    return { open: true, closes: today.closes };
+  }
+  if (today && now.time < today.opens) {
+    return { open: false, day: now.day, opens: today.opens, when: "today" };
+  }
+  const start = DAYS.indexOf(now.day);
+  for (let i = 1; i <= 7; i++) {
+    const d = DAYS[(start + i) % 7];
+    const t = byDay.get(d);
+    if (t) return { open: false, day: d, opens: t.opens, when: i === 1 ? "tomorrow" : "later" };
+  }
+  return null;
+}
+
+/** "17:00" -> "5pm", "09:30" -> "9:30am". */
+export function spokenTime(hhmm: string): string {
+  const [h, m] = hhmm.split(":").map(Number);
+  const hour = h % 12 === 0 ? 12 : h % 12;
+  return `${hour}${m ? `:${String(m).padStart(2, "0")}` : ""}${h < 12 ? "am" : "pm"}`;
+}
+
+/** New Year's Day, Memorial Day, July 4, Labor Day, Thanksgiving, Christmas. */
+export function isOfficeHoliday(month: number, date: number, day: Day): boolean {
+  if (month === 1 && date === 1) return true;
+  if (month === 7 && date === 4) return true;
+  if (month === 12 && date === 25) return true;
+  if (month === 5 && day === "Monday" && date >= 25) return true; // last Monday of May
+  if (month === 9 && day === "Monday" && date <= 7) return true; // first Monday of September
+  if (month === 11 && day === "Thursday" && date >= 22 && date <= 28) return true; // fourth Thursday
+  return false;
+}

@@ -432,13 +432,12 @@ section {
    has, so it needs nothing of its own any more. */
 .acc-business { --accent: var(--gold); --accent-ink: var(--gold-ink); }
 
-/* A cross-sell card points at ANOTHER line, so it wears that line's color and
-   its link reads in it. The base `a` rule is deliberately left alone: making
-   every link inside an acc- element take the accent would repaint the
-   other-coverage list in five colors at once, which is a list that has gone
-   wrong rather than a system. */
+/* A cross-sell card points at ANOTHER line, so it wears that line's color on
+   its edge. ITS LINK DOES NOT, since 26 December 2026: it read in the line's
+   ink, so two cards side by side had links in two colors, and a link that
+   changes color from card to card stops looking like a link. Every link in
+   the body of the site is the same navy. The edge carries the color. */
 .card[class*="acc-"] { border-left: 6px solid var(--accent); }
-.card[class*="acc-"] a { color: var(--accent-ink); }
 
 /* Placeholder marker. Deliberately loud: a placeholder that looks like content
    is how invented prices reach real customers. */
@@ -1523,6 +1522,14 @@ h1 em svg path, h2 em svg path { stroke-dasharray: 320; stroke-dashoffset: 320; 
    on the old gold, which the auditor caught. Navy on gold is 8.23 now. The
    headroom is not an invitation: hierarchy on this band comes from size. */
 .closeband .lede { color: var(--navy); }
+/* A link in the band's own sentence is navy and underlined. The site's link
+   color is the ink gold, which on the gold band is gold on gold (the auditor
+   caught it at 2.9). Navy on --gold is 8.23. Scoped to the lede so the form
+   card inside the band, which is cream, keeps the normal link color. */
+/* inline-block with a little padding: two words in a sentence were 21px tall
+   as a tap target, and the house floor is 24. */
+.closeband .lede a { color: var(--navy); text-decoration: underline; text-underline-offset: 3px; display: inline-block; padding: 2px 0; }
+.closeband .lede a:hover { color: var(--navy); text-decoration-thickness: 2px; }
 .closeband .close-ph { color: var(--navy); }
 
 /* ── pip teaser, now a big number next to the argument ── */
@@ -1648,3 +1655,138 @@ main a:not(.btn):not(.cov-card):not(.cov-feature):active { opacity: .65; }
      apparent speed. */
   .tick-track { animation-duration: calc(var(--tick-dur-narrow, var(--tick-dur, 80s)) * 0.55); }
 }
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   THE USABILITY PASS, 26 December 2026.
+   Thirty findings against Nielsen's ten heuristics; the README lists them.
+   Everything here is new surface those fixes needed. It sits at the end of
+   the sheet on purpose, because several rules override ones further up.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── a headline over a quote form has two halves ──
+   QuoteForm marks the nearest [data-quote-scope] once the request is in, and
+   the half that says "Fill this out" gives way to the half that says it is
+   done. Plain display rules, so the pages stay static and nothing waits on a
+   script to render. */
+.q-sent { display: none; }
+[data-quote="sent"] .q-ask { display: none; }
+[data-quote="sent"] span.q-sent { display: inline; }
+[data-quote="sent"] p.q-sent { display: block; }
+
+/* ── a problem sits under the box it is about ── */
+.qf-fielderr { margin-top: 7px; color: #8c2b21; font-weight: 600; font-size: var(--t-cap); line-height: 1.45; max-width: 46ch; }
+.qf input[aria-invalid="true"], .qf-fix input[aria-invalid="true"] { border-color: #8c2b21; }
+.qf-consent + .qf-fielderr { margin: -12px 0 18px; }
+
+/* ── the number, read back, and the way to fix it ──
+   .qf-fix is styled on its own because it also appears in the finished
+   state, which is not inside the form and so gets none of .qf's box rules. */
+.qf-fixline { margin-top: 6px; font-size: var(--t-base); }
+.qf-link {
+  font: inherit; font-weight: 700; color: var(--navy); background: none; border: 0; cursor: pointer;
+  padding: 6px 0; min-height: 32px; text-decoration: underline; text-underline-offset: 3px;
+}
+.qf-link:hover { text-decoration-thickness: 2px; }
+.qf-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.qf-link[disabled] { color: var(--slate); cursor: default; }
+.qf-fix { margin-top: 14px; }
+.qf-fix label { display: block; font-weight: 600; font-size: var(--t-base); margin-bottom: 6px; color: var(--navy); }
+.qf-fix-row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.qf-fix input {
+  flex: 1 1 190px; min-width: 0; font: inherit; font-size: var(--t-input); padding: 13px 14px;
+  border: 2px solid var(--navy); border-radius: 10px; background: var(--paper-2); color: var(--navy);
+}
+.qf-fix .btn { padding: 12px 20px; }
+.qf-in .qf-fielderr { background: var(--paper-2); padding: 8px 10px; border-radius: 8px; }
+
+/* ── where the declarations page goes ── */
+.qf-dec { font-size: var(--t-cap); line-height: 1.55; color: var(--slate); margin: 0 0 18px; max-width: 60ch; }
+.qf-dec a { overflow-wrap: anywhere; }
+.qf-done .qf-dec { margin: 14px 0 0; }
+
+/* ── "No thanks" asks before it throws typing away ── */
+.qf-confirm { background: var(--sand); border-radius: 10px; padding: 16px 18px; }
+.qf-confirm > p { font-weight: 600; color: var(--navy); }
+.qf-confirm .qf-actions { margin-top: 12px; }
+
+/* ── open now ──
+   The line keeps its height whether or not it has words yet, so filling it
+   in after the page loads moves nothing below it. */
+.open-now { min-height: 1.6em; margin-top: 8px; font-size: var(--t-base); font-weight: 600; color: var(--slate); }
+.contact-grid .open-now.is-open, .side .open-now.is-open, .open-now.is-open { color: var(--navy); }
+.open-now.is-open::before {
+  content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+  background: #1F7A4D; margin-right: 8px; vertical-align: 1px;
+}
+
+/* ── the rail can be stopped ──
+   On the left end, clear of the quote tab, which rides the right edge. The
+   button carries a ring of the rail's own gold so the words pass behind a
+   solid shape and not through an outline. */
+.tick-wrap { position: relative; }
+.tick-wrap[data-paused] .tick-track { animation-play-state: paused; }
+@media (hover: hover) { .tick-wrap:hover .tick-track { animation-play-state: paused; } }
+.tick-pause {
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  background: var(--gold); color: var(--navy); border: 2px solid var(--navy);
+  box-shadow: 0 0 0 5px var(--gold);
+}
+.tick-pause:focus-visible { outline: 3px solid var(--focus); outline-offset: 6px; }
+.tick-pause[aria-pressed="true"] { background: var(--navy); color: var(--gold); }
+
+/* ── the header's button looks like the edge tab ──
+   Navy on --gold is 8.23. The navy edge is the shape against the cream
+   header, where gold alone is a poor outline. */
+.btn.gold { background: var(--gold); color: var(--navy); border-color: var(--navy); }
+.btn.gold:hover { background: var(--gold-light); border-color: var(--navy); color: var(--navy); }
+
+/* Six links now, so the band where the desktop header is tight runs wider. */
+@media (min-width: 951px) and (max-width: 1260px) {
+  .head-in { gap: 14px; }
+  .head-nav ul { gap: 14px; }
+  .head-nav a { font-size: var(--t-cap); }
+  .head-cta { gap: 10px; }
+  .head-cta .btn { padding-left: 16px; padding-right: 16px; }
+}
+@media (min-width: 951px) and (max-width: 1080px) {
+  .head-nav ul { gap: 11px; }
+  .head-cta .btn { padding: 11px 13px; font-size: var(--t-cap); }
+  .head-phone { font-size: var(--t-cap); }
+}
+
+/* ── the phone menu marks the page you are on ── */
+.mnav a[aria-current="page"] { color: var(--gold-ink); box-shadow: inset 4px 0 0 var(--gold); padding-left: 14px; }
+
+/* ── hours in the footer ── */
+.foot-hours { margin-top: 14px; display: grid; gap: 3px; font-size: var(--t-sm); line-height: 1.6; }
+.foot-hours div { display: flex; flex-wrap: wrap; gap: 0 10px; }
+.foot-hours dt { color: #a8b9c6; }
+.foot-hours dd { margin: 0; color: #dfe7ee; font-weight: 600; }
+.foot-addr a { line-height: 1.6; }
+/* A link inside a sentence has to look like one without relying on color:
+   the footer's links are otherwise bare white words in a list. */
+.foot-give a { text-decoration: underline; text-underline-offset: 3px; display: inline-block; padding: 4px 0; }
+
+/* ── coverage tiles: two to a row on a phone, name only ──
+   The homepage's six cards stacked one to a row were a screen and a half.
+   Each line's own page and the /coverage page still carry the sentence. */
+@media (max-width: 560px) {
+  .cov-grid.tiles { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .cov-grid.tiles .cov-card { padding: 16px 14px 14px; height: 100%; }
+  .cov-grid.tiles .cov-card p { display: none; }
+  .cov-grid.tiles .cov-card h3 { font-size: var(--t-md); overflow-wrap: anywhere; }
+  .cov-grid.tiles .cov-more { margin-top: 10px; }
+}
+
+/* ── the glossary ── */
+.gloss > div { padding: 18px 0; border-bottom: 1px solid var(--line); scroll-margin-top: 96px; }
+.gloss > div:first-child { border-top: 1px solid var(--line); }
+.gloss dt { font-family: var(--font-display), sans-serif; font-weight: 700; font-size: var(--t-md); color: var(--navy); }
+.gloss-aka { font-family: var(--font-body), sans-serif; font-weight: 400; font-size: var(--t-cap); color: var(--slate); }
+.gloss dd { margin: 6px 0 0; font-size: var(--t-base); line-height: 1.65; color: var(--slate); max-width: 68ch; }
+/* A word linked from another page arrives marked. */
+.gloss > div:target { background: #FEF8EA; box-shadow: -14px 0 0 #FEF8EA, 14px 0 0 #FEF8EA; }
+
+@media print { .tick-pause, .qf-link { display: none !important; } }

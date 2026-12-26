@@ -42,13 +42,33 @@ export type Lead = {
   /**
    * A random key handed to the visitor's browser with the confirmation, so
    * the optional second part of the quote form can add an address, a current
-   * carrier, a renewal date and a note to the request it just sent
-   * (app/api/quote/details). It opens nothing else: not the lead's other
-   * fields, not the workroom, and only for two hours. Never shown and never
-   * sent back out by the workroom's own API.
+   * carrier, a renewal date and a note to the request it just sent, and so
+   * the visitor can correct a mistyped phone number (app/api/quote/details).
+   * It opens nothing else: not the lead's other fields, not the workroom,
+   * and only for two hours. Never shown and never sent back out by the
+   * workroom's own API.
    */
   editKey?: string;
 };
 
-/** The four things the visitor may add after sending, and nothing more. */
-export type LeadDetails = Partial<Pick<Lead, "address" | "currentCarrier" | "renewal" | "notes">>;
+/**
+ * What the visitor may change after sending, and nothing more: the four
+ * optional answers, and the phone number, because the confirmation reads the
+ * number back and a typo there is a call that never arrives.
+ */
+export type LeadDetails = Partial<
+  Pick<Lead, "address" | "currentCarrier" | "renewal" | "notes" | "phone">
+>;
+
+/**
+ * What each pile means, in the words the workroom shows. One list, because
+ * the queue and the lead screen both print it and a status that means two
+ * things in two places is how a lead gets called twice.
+ */
+export const STATUS_MEANING: Record<LeadStatus, string> = {
+  new: "Nobody has called them yet.",
+  called: "You have called or left a message, and no prices have gone out.",
+  quoted: "You have sent them prices and are waiting to hear back.",
+  won: "They bought a policy through you.",
+  lost: "They went elsewhere, went quiet, or it was not a real request.",
+};

@@ -229,15 +229,20 @@ export const giving = {
   share: "a percentage of what we earn",
 
   /**
-   * THE FOOTER ONLY. Michigan DIFS condition six is that the organization
-   * receiving the donation may not be a client of the producer, so the
-   * recipient list and the book stay disjoint.
+   * ONE PLACE: the rules section of the giving page (/giving#rules).
+   * Michigan DIFS condition six is that the organization receiving the
+   * donation may not be a client of the producer, so the recipient list and
+   * the book stay disjoint.
    *
-   * This was on the site in three places, which was two too many: repeated in
-   * the body of the homepage and the giving page it read as explaining a
-   * licensing constraint to a customer who never asked. In the footer it sits
-   * with the other standing disclosures, where somebody looking for it will
-   * find it and nobody else trips over it.
+   * It has moved twice. First it was in three places, which was two too
+   * many: in the body of the homepage and the giving page it read as
+   * explaining a licensing constraint to a customer who never asked. Then it
+   * was in the footer only, under every page of the site, where it was one
+   * of two standing paragraphs a reader scrolled past on the privacy page
+   * and the contact page alike. Since 26 December 2026 it sits with the
+   * other rules the program runs under, and the footer keeps the shorter
+   * disclosure below with a link to that section. Still published, still
+   * findable, no longer repeated.
    */
   EXCLUSION_NOTE:
     "We do not donate to organizations we insure. Keeping those two lists separate is a Michigan licensing requirement and we think it is the right way to run this anyway.",
@@ -403,7 +408,7 @@ export const lines = [
   {
     slug: "business",
     name: "Business",
-    short: "Small commercial, and the nonprofits and churches nobody will quote.",
+    short: "Small businesses, and the nonprofits and churches nobody will quote.",
     blurb:
       "Small business, contractors, and the organizations in the middle of a hard market right now. Churches and nonprofits are seeing large increases and non-renewals with short deadlines, and a lot of them cannot get anyone to return a call.",
     points: [

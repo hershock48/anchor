@@ -33,8 +33,16 @@ export function limiter(name: string, opts: { windowMs: number; max: number }) {
     allowed(key: string): boolean {
       return prune(key).failures.length < opts.max;
     },
-    retryAfterSec(): number {
-      return Math.ceil(opts.windowMs / 1000);
+    /**
+     * Seconds until this key may try again. With no key it is the whole
+     * window, which is the most it can ever be. With one it is the real
+     * wait: the oldest counted try has to age out before there is room.
+     */
+    retryAfterSec(key?: string): number {
+      if (!key) return Math.ceil(opts.windowMs / 1000);
+      const oldest = prune(key).failures[0];
+      if (oldest === undefined) return 0;
+      return Math.max(1, Math.ceil((oldest + opts.windowMs - Date.now()) / 1000));
     },
     fail(key: string): void {
       prune(key).failures.push(Date.now());

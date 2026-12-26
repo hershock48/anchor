@@ -1,3 +1,5 @@
+import TickPause from "./TickPause";
+
 /**
  * A scrolling rail.
  *
@@ -16,6 +18,11 @@
  * Reduced motion stops the animation rather than hiding the rail, so the
  * content is still there and still readable, which is the un-animated state
  * being the finished state.
+ *
+ * AND ANYONE CAN STOP IT, since 26 December 2026: a pause button at the
+ * right end (TickPause.tsx), and the rail holds still under a pointer. The
+ * button sits outside the aria-hidden rail, because a control inside a
+ * hidden region is a control nobody can find.
  */
 export default function Ticker({
   items,
@@ -48,6 +55,7 @@ export default function Ticker({
   ).flat();
   const run = [...half, ...half];
   return (
+    <div className={`tick-wrap tick-wrap-${tone}`}>
     <div className={`tick tick-${tone}`} aria-hidden="true">
       <div
         className={reverse ? "tick-track tick-rev" : "tick-track"}
@@ -62,6 +70,8 @@ export default function Ticker({
           </span>
         ))}
       </div>
+    </div>
+    <TickPause />
     </div>
   );
 }

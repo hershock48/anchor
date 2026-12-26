@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getStore, type LeadDetails } from "@/lib/workroom/store";
 import { clientKey, limiter } from "@/lib/ratelimit";
+import { phoneProblem } from "@/lib/quote-check";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,10 +18,17 @@ export const dynamic = "force-dynamic";
  * WHAT IT WILL DO, and it is deliberately little. Given a lead's id and the
  * key the server handed back with that lead, it sets up to four fields:
  * street address, current carrier, renewal date and a note. It cannot read
- * anything back, cannot touch the name, the phone, the consent or the status,
- * and stops working two hours after the lead was made. A wrong id and a
- * wrong key get the same answer, so the route does not confirm which leads
- * exist.
+ * anything back, cannot touch the name, the consent or the status, and stops
+ * working two hours after the lead was made. A wrong id and a wrong key get
+ * the same answer, so the route does not confirm which leads exist.
+ *
+ * AND ONE CORRECTION, since 26 December 2026: the phone number. The
+ * confirmation reads the number back ("We will call you at ...") so that a
+ * typo is seen, and a typo that is seen and cannot be fixed is worse than one
+ * that is not seen. The same key lets the same browser replace the number
+ * with one that passes the same ten digit check. The consent stands, because
+ * it was given by this person, on this form, for this request, and the new
+ * number is theirs to give in the same breath.
  *
  * WHY A KEY AND NOT THE ID ALONE. Ids are time-ordered with six random
  * characters, which is fine for a row name and too little to stand as a
@@ -66,6 +74,11 @@ export async function POST(req: Request) {
   if (currentCarrier) details.currentCarrier = currentCarrier;
   if (renewal) details.renewal = renewal;
   if (notes) details.notes = notes;
+  const phone = clean(form.get("phone"));
+  if (phone) {
+    if (phoneProblem(phone)) return refused();
+    details.phone = phone.slice(0, 60);
+  }
 
   const store = getStore();
   let lead;
@@ -86,7 +99,10 @@ export async function POST(req: Request) {
   if (Object.keys(details).length === 0) return NextResponse.json({ ok: true });
 
   // In the log too, like the request itself, so nothing depends on the store.
-  console.log("[quote] details added", JSON.stringify({ id, receivedAt: new Date().toISOString(), ...details }));
+  console.log(
+    details.phone ? "[quote] phone corrected and details added" : "[quote] details added",
+    JSON.stringify({ id, receivedAt: new Date().toISOString(), was: details.phone ? lead.phone : undefined, ...details })
+  );
   try {
     await store.updateLead(id, details);
   } catch (err) {

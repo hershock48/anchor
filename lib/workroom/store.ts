@@ -41,7 +41,7 @@ import type { Lead, LeadDetails, LeadStatus } from "./leads";
 
 export type { Lead, LeadDetails, LeadStatus };
 
-/** What an update may touch: the owner's two fields, or the visitor's four. */
+/** What an update may touch: the owner's two fields, or the visitor's few. */
 export type LeadPatch = { status?: LeadStatus; workNotes?: string } & LeadDetails;
 
 export type Store = {
@@ -50,6 +50,8 @@ export type Store = {
   listLeads(limit?: number): Promise<Lead[]>;
   getLead(id: string): Promise<Lead | null>;
   updateLead(id: string, patch: LeadPatch): Promise<Lead | null>;
+  /** Gone for good. True when a row was there to remove. */
+  deleteLead(id: string): Promise<boolean>;
   /** One named jsonb value. Null when nothing has been saved under the key. */
   getValue<T>(key: string): Promise<T | null>;
   setValue(key: string, value: unknown): Promise<void>;
@@ -90,6 +92,9 @@ const memoryStore: Store = {
     const next: Lead = { ...existing, ...patch, updatedAt: Date.now() };
     bag().leads.set(id, next);
     return next;
+  },
+  async deleteLead(id) {
+    return bag().leads.delete(id);
   },
   async getValue(key) {
     return (bag().content.get(key) as never) ?? null;
@@ -233,6 +238,11 @@ const postgresStore: Store = {
       JSON.stringify(next),
     ]);
     return next;
+  },
+  async deleteLead(id) {
+    const pool = await pgPool();
+    const { rows } = await pool.query(`DELETE FROM workroom_leads WHERE id = $1 RETURNING id`, [id]);
+    return rows.length > 0;
   },
   async getValue(key) {
     const pool = await pgPool();

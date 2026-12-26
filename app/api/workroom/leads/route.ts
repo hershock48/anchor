@@ -5,7 +5,15 @@ import { LEAD_STATUSES, type Lead, type LeadStatus } from "@/lib/workroom/leads"
 
 /**
  * The leads queue. GET lists them, or with ?id= returns one. PUT moves a
- * lead's status and saves the agency's working notes.
+ * lead's status and saves the agency's working notes. DELETE removes one
+ * for good.
+ *
+ * DELETE arrived on 26 December 2026. Until then a lead could be marked
+ * lost and never removed, so a test request, a duplicate and a spam row
+ * stayed in her list forever, and a person who asked for their details to
+ * be taken off could not be given that. The row is deleted outright; the
+ * request's copy in the site log ages out on the host's own schedule. The
+ * log line here carries the id and nothing about the person.
  *
  * Every method checks the gate itself. The screens check too, but a route that
  * trusts its caller is a route that serves a customer list to anyone who types
@@ -43,6 +51,16 @@ export async function PUT(req: Request) {
   const lead = await getStore().updateLead(p.id, patch);
   if (!lead) return NextResponse.json({ error: "No such lead." }, { status: 404 });
   return NextResponse.json({ ok: true, lead: withoutKey(lead) });
+}
+
+export async function DELETE(req: Request) {
+  if (!(await isWorkroomAuthed())) return NextResponse.json({ error: "Locked." }, { status: 401 });
+  const id = new URL(req.url).searchParams.get("id");
+  if (!id) return NextResponse.json({ error: "Malformed." }, { status: 400 });
+  const gone = await getStore().deleteLead(id);
+  if (!gone) return NextResponse.json({ error: "No such lead." }, { status: 404 });
+  console.log("[workroom] lead deleted", id);
+  return NextResponse.json({ ok: true });
 }
 
 /** The visitor's details key (lib/workroom/leads.ts) is nobody else's business. */

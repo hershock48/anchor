@@ -10,7 +10,13 @@ import { site, isPlaceholder } from "@/lib/site";
 const nav = [
   { href: "/coverage", label: "Coverage" },
   { href: "/giving", label: "Our giving" },
-  { href: "/tools/michigan-pip", label: "PIP tool" },
+  // "PIP tool" until 26 December 2026: an abbreviation most drivers do not
+  // know, for a page that is a guide and has nothing on it to operate.
+  // "No-fault" is the word Michigan drivers do know. The footer and the
+  // page's own kicker use the same two words.
+  { href: "/tools/michigan-pip", label: "No-fault guide" },
+  // The guides were in the footer and on the homepage and not in the menu.
+  { href: "/guides", label: "Guides" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
 ];
@@ -125,8 +131,15 @@ export default function Header({ phone, phoneHref }: { phone: string; phoneHref:
           ) : null}
           {/* One button. "Pay a bill" sat beside it for a fortnight and came
               off with the payment service on 17 September 2026; the site does
-              not take money, so it must not offer to. */}
-          <Link className="btn" href="/quote">
+              not take money, so it must not offer to.
+
+              GOLD, LIKE THE EDGE TAB, since 26 December 2026. The first
+              desktop screen had three quote controls in three styles: this
+              one navy, the hero's coral, the tab gold. The two that follow
+              the visitor down the page now look like each other, and the
+              coral one in the hero is the only one that looks different,
+              which is what "the one ask" was supposed to mean. */}
+          <Link className="btn gold" href="/quote">
             Get a quote
           </Link>
         </div>
@@ -141,13 +154,23 @@ export default function Header({ phone, phoneHref }: { phone: string; phoneHref:
           </span>
         </summary>
         <ul>
-          {nav.map((n) => (
-            <li key={n.href}>
-              <Link href={n.href}>{n.label}</Link>
-            </li>
-          ))}
+          {/* The page you are on is marked here too. The desktop menu
+              always did; this one did not, so on a phone the open menu gave
+              no sign of where you were. */}
+          {nav.map((n) => {
+            const active = pathname === n.href || pathname.startsWith(n.href + "/");
+            return (
+              <li key={n.href}>
+                <Link href={n.href} aria-current={active ? "page" : undefined}>
+                  {n.label}
+                </Link>
+              </li>
+            );
+          })}
           <li>
-            <Link href="/quote">Get a quote</Link>
+            <Link href="/quote" aria-current={pathname === "/quote" ? "page" : undefined}>
+              Get a quote
+            </Link>
           </li>
           {phoneReady ? (
             <li>

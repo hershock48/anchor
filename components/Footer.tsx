@@ -4,11 +4,20 @@ import GlazedPlate from "./GlazedPlate";
 import { site, giving, lines, isPlaceholder } from "@/lib/site";
 import Fact from "@/components/Fact";
 import { getFacts } from "@/lib/content";
+import { directionsHref } from "@/lib/directions";
 
 export default async function Footer() {
   const facts = await getFacts();
   const phoneReady = !isPlaceholder(facts.contact.phone);
   const emailReady = !isPlaceholder(facts.contact.email);
+  const addressReady = !isPlaceholder(facts.contact.street) && !isPlaceholder(facts.contact.zip);
+  const address = (
+    <>
+      <Fact value={facts.contact.street} />
+      <br />
+      {facts.contact.city}, {facts.contact.state} <Fact value={facts.contact.zip} />
+    </>
+  );
 
   return (
     <footer className="site-foot">
@@ -41,7 +50,7 @@ export default async function Footer() {
           <h2>More</h2>
           <ul>
             <li><Link href="/giving">Our giving</Link></li>
-            <li><Link href="/tools/michigan-pip">Michigan PIP tool</Link></li>
+            <li><Link href="/tools/michigan-pip">No-fault guide</Link></li>
             <li><Link href="/guides">Guides</Link></li>
             <li><Link href="/about">About</Link></li>
             <li><Link href="/contact">Contact</Link></li>
@@ -66,12 +75,28 @@ export default async function Footer() {
                 <Fact value={facts.contact.email} />
               )}
             </li>
+            {/* A link to directions when the address is real: on a phone
+                it opens the maps app. lib/directions.ts. */}
             <li className="foot-addr">
-              <Fact value={facts.contact.street} />
-              <br />
-              {facts.contact.city}, {facts.contact.state} <Fact value={facts.contact.zip} />
+              {addressReady ? (
+                <a href={directionsHref(facts.contact)} aria-label={`Directions to ${facts.contact.street}, ${facts.contact.city}`}>
+                  {address}
+                </a>
+              ) : (
+                address
+              )}
             </li>
           </ul>
+          {/* The hours were on the contact page and nowhere else, so a
+              visitor on any other page had to go and find them. */}
+          <dl className="foot-hours">
+            {facts.hours.map((h) => (
+              <div key={h.days}>
+                <dt>{h.days}</dt>
+                <dd>{isPlaceholder(h.open) ? <Fact value={h.open} /> : h.open}</dd>
+              </div>
+            ))}
+          </dl>
           <p className="foot-lic">
             Michigan producer license <Fact value={facts.license.producerNumber} />
             <br />
@@ -82,9 +107,15 @@ export default async function Footer() {
         </div>
       </div>
 
+      {/* ONE STANDING LINE ABOUT THE GIVING, where there were two paragraphs
+          under every page. The disclosure a reader of an advertisement is
+          owed stays here; the rule about who the causes may be moved to the
+          rules section of the giving page, which this links to. lib/site.ts,
+          EXCLUSION_NOTE, has the history. */}
       <div className="wrap foot-give">
-        <p>{giving.EXCLUSION_NOTE}</p>
-        <p className="foot-disc">{giving.DISCLOSURE}</p>
+        <p>
+          {giving.DISCLOSURE} <Link href="/giving#rules">The rules our giving runs under.</Link>
+        </p>
       </div>
 
       <div className="wrap foot-bottom">

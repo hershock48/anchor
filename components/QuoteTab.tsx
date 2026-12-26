@@ -14,7 +14,9 @@ import { usePathname } from "next/navigation";
  * inside the collapsed menu, so on a phone, which is where most of this
  * site is read, there is no visible ask once the hero scrolls away. This is
  * that ask. On desktop it sits alongside the header button the way the
- * roofing site does.
+ * roofing site does, and since 26 December 2026 the two are the same gold
+ * (`.btn.gold`), so the first desktop screen has one coral ask in the hero
+ * and one gold one at the edges, where it had three styles.
  *
  * IT IS NOT A POPUP. Nothing appears over the page, nothing animates in on a
  * timer, and there is nothing to dismiss; it is a link that happens to be

@@ -11,6 +11,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/giving",
     "/tools/michigan-pip",
     "/guides",
+    "/guides/glossary",
     "/about",
     "/contact",
     "/quote",

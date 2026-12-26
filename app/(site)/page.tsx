@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { site, giving, lines, isPlaceholder, showReviewAsk } from "@/lib/site";
-import Fact from "@/components/Fact";
 import { getFacts } from "@/lib/content";
 import { pipLevels } from "@/lib/pip";
 import ReviewBand from "@/components/ReviewBand";
 import AnchorHero from "@/components/AnchorHero";
 import Wave from "@/components/Wave";
 import Ticker from "@/components/Ticker";
-import QuoteForm from "@/components/QuoteForm";
+import QuoteBand from "@/components/QuoteBand";
+import SocialPages from "@/components/SocialPages";
 import { marketNotes } from "@/lib/ticker";
 
 /**
@@ -177,13 +177,16 @@ export default async function Home() {
           lib/ticker.ts still holds the width budget for this rail. */}
       {/* SPEEDS KEPT FROM THE SEVEN-ITEM RAIL, measured 5 October 2026: it
           ran 2,341px in 112s on desktop (21px a second) and 1,846px in 112s
-          below 1200 (16.5px a second). Three copies of four items is 4,242px
-          a half above 1200, so 203s; one copy below is 1,116px, so 68s. If
-          the items change, re-measure and redo the arithmetic. */}
+          below 1200 (16.5px a second). Re-measured 26 December 2026, after
+          two items were reworded to name what they are about: three copies
+          of four items is 4,973px a half above 1200, so 237s; one copy below
+          is 1,310px, so 79s. The phone's whole track is 2,621px, under the
+          4,096px cap. If the items change, re-measure and redo the
+          arithmetic. */}
       <Ticker
         tone="gold"
-        seconds={203}
-        narrowSeconds={68}
+        seconds={237}
+        narrowSeconds={79}
         wideCopies={3}
         reverse
         items={marketNotes.map((n) => (
@@ -222,7 +225,7 @@ export default async function Home() {
                 <h3>{commercial.name} insurance</h3>
                 <p className="cov-feature-lede">{commercial.blurb}</p>
                 <span className="cov-more" aria-hidden="true">
-                  See commercial coverage
+                  See business insurance
                 </span>
               </div>
               <ul className="cov-feature-points">
@@ -233,7 +236,10 @@ export default async function Home() {
             </Link>
           ) : null}
 
-          <ul className="cov-grid">
+          {/* "tiles": two to a row on a phone, name only (globals.css). Six
+              cards one under another were a screen and a half of the phone
+              homepage. The /coverage page keeps the full cards. */}
+          <ul className="cov-grid tiles">
             {personal.map((l) => (
               <li key={l.slug} className="reveal">
                 <Link href={`/coverage/${l.slug}`} className={`cov-card acc-${l.slug}`}>
@@ -258,9 +264,14 @@ export default async function Home() {
             <li className="reveal">
               <Link href="/quote" className="cov-card cov-ask">
                 <h3>Not sure which one?</h3>
+                {/* It said "Send the declarations page" and linked to a form
+                    with nowhere to send one. The form now gives the address
+                    once a request is in, so the card says what happens in
+                    the order it happens. */}
                 <p>
-                  Send the declarations page from your current policy. We will tell you what is
-                  missing and what is overbought.
+                  Ask for a call, then email us the declarations page from your current policy.
+                  It is the summary at the front. We will tell you what is missing and what is
+                  overbought.
                 </p>
                 <span className="cov-more" aria-hidden="true">
                   Ask us
@@ -321,8 +332,8 @@ export default async function Home() {
               </span>
               <h3>We tell you about it</h3>
               <p>
-                Each cause goes up on our social pages as it happens: who they are, why we
-                picked them, and what came of it.
+                Each cause goes up on <SocialPages facebook={facts.social.facebook} /> as it
+                happens, with who they are, why we picked them and what came of it.
               </p>
             </li>
           </ol>
@@ -372,7 +383,7 @@ export default async function Home() {
                   wrong.
                 </p>
                 <span className="cov-more" aria-hidden="true">
-                  Open the tool
+                  Read the no-fault guide
                 </span>
               </Link>
             </li>
@@ -407,7 +418,7 @@ export default async function Home() {
                   not exclusively home and auto." The list is names, not
                   logos; lib/site.ts says why. */}
               <p className="carrier-more reveal">
-                And more, for personal and commercial lines alike. The list above is not the
+                And more, for personal and business insurance alike. The list above is not the
                 whole of it: we shop whichever of our carriers fits you.
               </p>
             </>
@@ -440,52 +451,34 @@ export default async function Home() {
           section: it closed on a different ask entirely (send us your
           declarations page). That ask is the better second line, so it sits
           under this one rather than replacing it. */}
-      <section className="closeband" id="quote">
-        <div className="wrap close-in with-card reveal">
-          <div>
-            {/* REWRITTEN 2026-09-29. This read "Four fields. Then a person calls
-                you." over a paragraph that opened on a verbless list, leaned on
-                "a conversation rather than a form" and closed on a punchline.
-                Kevin caught the headline; glaze/standards.md ("Write like a
-                person") names the rest: the fragment, the contrast that
-                corrects nobody, the neat landing. What passes is one idea per
-                sentence, subject then verb. Do not tighten these back into
-                fragments because they scan better. The headline is Kevin's
-                own wording, the same day. */}
-            <h2>Fill this out and we will give you a jingle.</h2>
-            <p className="lede" style={{ marginTop: 14 }}>
-              We ask for your name, your phone number, your ZIP and what you need covered, and
-              we go through the rest with you on the call. You can also send the declarations
-              page from your current policy, and we will tell you whether we can do better,
-              including when we cannot.
-            </p>
-            {/* The call button sits under the words now, because the form took
-                the column it used to share with a link to the form. Plain
-                ghost: navy text on gold passes, white on gold does not. */}
-            <p className="close-call">
-              {!isPlaceholder(facts.contact.phone) ? (
-                <a className="btn ghost" href={`tel:${facts.contact.phoneHref}`}>
-                  Call {facts.contact.phone}
-                </a>
-              ) : (
-                <span className="close-ph">
-                  Phone: <Fact value={facts.contact.phone} />
-                </span>
-              )}
-            </p>
-          </div>
-          {/* THE FORM ITSELF, since 23 December 2026. Her note of 16 September
-              asked for "Get a quote on the homepage", and what she got was a
-              button on the homepage that went to the quote page. The four
-              boxes are here now, on a cream card so every color pair in the
-              form is one that is already measured; nothing is set on the
-              gold. QuoteForm.tsx has the rest, including why the request is
-              sent before the optional questions are shown. */}
-          <div className="close-card">
-            <QuoteForm variant="band" />
-          </div>
-        </div>
-      </section>
+      {/* REWRITTEN 2026-09-29. This read "Four fields. Then a person calls
+          you." over a paragraph that opened on a verbless list, leaned on
+          "a conversation rather than a form" and closed on a punchline.
+          Kevin caught the headline; glaze/standards.md ("Write like a
+          person") names the rest: the fragment, the contrast that corrects
+          nobody, the neat landing. What passes is one idea per sentence,
+          subject then verb. Do not tighten these back into fragments
+          because they scan better. The headline is Kevin's own wording, the
+          same day, and lives in QuoteBand with the form.
+
+          THE FORM ITSELF, since 23 December 2026. Her note of 16 September
+          asked for "Get a quote on the homepage", and what she got was a
+          button on the homepage that went to the quote page.
+
+          THE DECLARATIONS PAGE IS EXPLAINED AND HAS AN ADDRESS, since 26
+          December. This paragraph said "send the declarations page" and did
+          not say what one was or where to send it. */}
+      <QuoteBand facts={facts}>
+        We ask for your name, your phone number, your ZIP code and what you need covered, and
+        we go through the rest with you on the call. You can also{" "}
+        {isPlaceholder(facts.contact.email) ? (
+          "send us"
+        ) : (
+          <a href={`mailto:${facts.contact.email}`}>email us</a>
+        )}{" "}
+        the declarations page from your current policy, which is the summary at the front. We
+        will tell you whether we can do better, including when we cannot.
+      </QuoteBand>
     </>
   );
 }
